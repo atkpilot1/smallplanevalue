@@ -16,7 +16,11 @@
       </button>
       <h2 id="paywall-title">Out of free valuations</h2>
       <p id="paywall-lead" class="auth-dialog-lead">
-        You’ve used your {{ freeAllowance }} free valuations. Buy more to keep going — your form is saved.
+        You’ve used your {{ freeAllowance }} free valuations.
+        One valuation is {{ singlePrice }}.
+        {{ packCount }} valuations are {{ packPrice }}.
+        The three-pack is three valuations, not a subscription or a time period.
+        Your form is saved.
       </p>
       <CheckoutBuyButtons />
       <p v-if="checkoutError" class="auth-error" role="alert">{{ checkoutError }}</p>
@@ -25,7 +29,16 @@
 </template>
 
 <script setup lang="ts">
+import {
+  PACK_VALUATION_COUNT,
+  PACK_VALUATION_PRICE_LABEL,
+  SINGLE_VALUATION_PRICE_LABEL,
+} from '~/utils/valuationPricing'
+
 const { dialog, freeAllowance, checkoutError, closeDialog } = useAuth()
+const singlePrice = SINGLE_VALUATION_PRICE_LABEL
+const packPrice = PACK_VALUATION_PRICE_LABEL
+const packCount = PACK_VALUATION_COUNT
 
 function onKey(e: KeyboardEvent) {
   if (e.key === 'Escape' && dialog.value === 'paywall') closeDialog()

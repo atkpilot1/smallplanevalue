@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { PACK_VALUATION_COUNT } from '~/utils/valuationPricing'
 import { requireAuthUser } from '../utils/supabase'
 import { skuCredits, skuPriceId, stripeClient } from '../utils/stripe'
 
@@ -10,7 +11,10 @@ export default defineEventHandler(async (event) => {
   const user = await requireAuthUser(event)
   const parsed = bodySchema.safeParse(await readBody(event))
   if (!parsed.success) {
-    throw createError({ statusCode: 400, statusMessage: 'Choose 1 valuation or a pack of 5.' })
+    throw createError({
+      statusCode: 400,
+      statusMessage: `Choose 1 valuation or a pack of ${PACK_VALUATION_COUNT}.`,
+    })
   }
 
   const sku = parsed.data.sku

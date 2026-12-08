@@ -121,4 +121,4 @@
   - textbox "NOTES (damage history, engine OH type, storage, special equipment)":
     - /placeholder: No damage history, all logs since new, hangared, factory reman engines at 200 SMOH, RAM conversion...
   - button " Get honest valuation"
-  - paragraph: 3 free valuations per account, then $24 each or $75 for five.
+  - paragraph: 3 free valuations per account, then $54.99 for one valuation or $99.99 for 3 valuations.

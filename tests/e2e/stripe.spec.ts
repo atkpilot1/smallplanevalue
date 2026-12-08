@@ -34,7 +34,7 @@ test.describe('checkout', () => {
 
     await Promise.all([
       page.waitForURL(/checkout\.stripe\.com/, { timeout: 15_000 }),
-      accountDialog(page).getByRole('button', { name: '1 valuation — $24' }).click(),
+      accountDialog(page).getByRole('button', { name: '1 valuation — $54.99' }).click(),
     ])
   })
 
@@ -49,7 +49,7 @@ test.describe('checkout', () => {
 
     await Promise.all([
       page.waitForURL(/checkout\.stripe\.com/, { timeout: 15_000 }),
-      paywallDialog(page).getByRole('button', { name: '5 valuations — $75' }).click(),
+      paywallDialog(page).getByRole('button', { name: '3 valuations — $99.99' }).click(),
     ])
   })
 })
@@ -270,7 +270,7 @@ test.describe('confirm + return', () => {
       eventId: `evt_${crypto.randomUUID()}`,
       sessionId: id,
       userId,
-      credits: 5,
+      credits: 3,
     })
     const webhook = await request.post('/api/stripe/webhook', {
       headers: {
@@ -280,14 +280,14 @@ test.describe('confirm + return', () => {
       data: payload,
     })
     expect(webhook.ok()).toBeTruthy()
-    expect((await fetchProfile(userId))?.credit_balance).toBe(5)
+    expect((await fetchProfile(userId))?.credit_balance).toBe(3)
 
     const confirm = await request.post('/api/stripe/confirm', {
       headers: { Authorization: `Bearer ${session.access_token}` },
       data: { session_id: id },
     })
     expect(confirm.ok()).toBeTruthy()
-    expect((await fetchProfile(userId))?.credit_balance).toBe(5)
+    expect((await fetchProfile(userId))?.credit_balance).toBe(3)
   })
 
   test('success return keeps the form, confirms credits, and does not auto-submit', async ({
@@ -313,7 +313,7 @@ test.describe('confirm + return', () => {
     await expect(valuationResult(page)).not.toContainText('AIRCRAFT VALUATION')
     await expect(appToast(page)).toContainText(/credits added/i)
 
-    await expect.poll(async () => (await fetchProfile(userId))?.credit_balance).toBe(5)
+    await expect.poll(async () => (await fetchProfile(userId))?.credit_balance).toBe(3)
   })
 
   test('cancel return keeps the form, does not grant, and does not auto-submit', async ({

@@ -81,8 +81,8 @@ Deterministic valuation dollars are pinned to the mocked AI baseline (`$320,000`
 
 ## Stripe Checkout (mocked `api.stripe.com` + signed webhooks)
 
-- [x] Account **1 valuation — $24** creates a Checkout Session and navigates toward `checkout.stripe.com`
-- [x] Paywall **5 valuations — $75** does the same
+- [x] Account **1 valuation — $54.99** creates a Checkout Session and navigates toward `checkout.stripe.com`
+- [x] Paywall **3 valuations — $99.99** does the same
 - [x] Signed `checkout.session.completed` grants `credit_balance`
 - [x] Same `event_id` / `session_id` is idempotent
 - [x] Webhook for user B does not credit A

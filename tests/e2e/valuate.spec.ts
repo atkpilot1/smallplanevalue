@@ -415,8 +415,11 @@ test.describe('credit gate', () => {
     expect(getAnthropicValuateHits()).toBe(before)
     await expect(paywallDialog(page)).toBeVisible()
     await expect(paywallDialog(page)).toContainText(/3 free valuations/i)
-    await expect(paywallDialog(page).getByRole('button', { name: '1 valuation — $24' })).toBeVisible()
-    await expect(paywallDialog(page).getByRole('button', { name: '5 valuations — $75' })).toBeVisible()
+    await expect(paywallDialog(page)).toContainText(
+      /three-pack is three valuations, not a subscription or a time period/i,
+    )
+    await expect(paywallDialog(page).getByRole('button', { name: '1 valuation — $54.99' })).toBeVisible()
+    await expect(paywallDialog(page).getByRole('button', { name: '3 valuations — $99.99' })).toBeVisible()
     await expect(valuationResult(page)).not.toContainText('Failed:')
     expect((await fetchProfile(userId))?.valuation_count).toBe(3)
   })

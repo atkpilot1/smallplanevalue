@@ -1,6 +1,6 @@
 # Stripe credits — implementation plan
 
-Hosted Stripe Checkout after three lifetime free valuations. Two one-time SKUs: **$24 for 1** or **$75 for 5**. Form fields must survive the leave-and-return to Checkout.
+Hosted Stripe Checkout after three lifetime free valuations. Two one-time SKUs: **$54.99 for 1** or **$99.99 for 3**. The three-pack is three valuations, not a subscription or a time period. Form fields must survive the leave-and-return to Checkout.
 
 **Status:** Steps 4–5 implemented. Form persist was already shipped. Playwright mocks `api.stripe.com` and signs webhooks locally.
 
@@ -10,7 +10,7 @@ Hosted Stripe Checkout after three lifetime free valuations. Two one-time SKUs: 
 |---|---|
 | Checkout UI | Hosted Stripe Checkout (leave the site). Not Embedded Checkout, not Payment Element. |
 | How the user picks a SKU | Two buttons on **our** paywall / account dialog. Each button creates a Checkout Session with one Price. Stripe’s page does not present both products. |
-| SKUs | One-time `mode: 'payment'`. Price A: $24 / 1 credit. Price B: $75 / 5 credits. No subscriptions, no Customer Portal in this work. |
+| SKUs | One-time `mode: 'payment'`. Price A: $54.99 / 1 credit. Price B: $99.99 / 3 credits. No subscriptions, no Customer Portal in this work. |
 | Free allowance | **3 lifetime** per account, not monthly. The old `clientId` monthly path (`GET /api/valuation-access`) is gone. Do not revive it. |
 | Credit model | Keep `profiles.valuation_count` (successful runs). Add `profiles.credit_balance` (purchased, unused). Allowed if `valuation_count < 3` **or** `credit_balance > 0`. Free slots are consumed first. |
 | When to consume | **Atomic claim before** Anthropic (`consume_valuation` `UPDATE … WHERE`). 402 if the row does not change. **Refund** on Anthropic/parse failure so a 500 does not keep the slot. |
@@ -23,14 +23,14 @@ Hosted Stripe Checkout after three lifetime free valuations. Two one-time SKUs: 
 
 ## Answers to the open questions
 
-### Can hosted Checkout support $24 vs $75 for five?
+### Can hosted Checkout support $54.99 vs $99.99 for three?
 
 Yes. Stripe Checkout is one session → one set of `line_items`. The user chooses on our page:
 
-1. **1 valuation — $24** → `POST /api/checkout` `{ sku: 'single' }` → session with `STRIPE_PRICE_SINGLE`
-2. **5 valuations — $75** → `{ sku: 'pack' }` → session with `STRIPE_PRICE_PACK`
+1. **1 valuation — $54.99** → `POST /api/checkout` `{ sku: 'single' }` → session with `STRIPE_PRICE_SINGLE`
+2. **3 valuations — $99.99** → `{ sku: 'pack' }` → session with `STRIPE_PRICE_PACK`
 
-Then `window.location = session.url`. Prefill `customer_email` from the signed-in user. Put `user_id` and `credits` (`1` or `5`) in session `metadata` (and `client_reference_id = user_id`).
+Then `window.location = session.url`. Prefill `customer_email` from the signed-in user. Put `user_id` and `credits` (`1` or `3`) in session `metadata` (and `client_reference_id = user_id`). The pack credit count is three valuations, not a subscription period.
 
 A single Checkout Session cannot cleanly offer “pick exactly one of these two prices.” Two buttons is the simple path.
 
@@ -104,7 +104,7 @@ A double-submit race is closed by the `UPDATE … WHERE`. Do not add a Playwrigh
 
 - Same overlay pattern as login/account.
 - Copy: used the 3 free valuations.
-- Buttons: **1 valuation — $24**, **5 valuations — $75**.
+- Buttons: **1 valuation — $54.99**, **3 valuations — $99.99**. The three-pack is three valuations, not a subscription or a time period.
 - Persist is already on; redirect to Checkout.
 - 401 still opens login (unchanged).
 
