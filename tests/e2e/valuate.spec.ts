@@ -257,13 +257,10 @@ test('1962 Beech H-18 N62CJ below the market floor is lifted to about $325,000',
 test('a Beech G18S stays on the model baseline', async ({ page }) => {
   await fillValuation(page, { make: 'Beech', model: 'G18S', year: '1960', engines: '2' })
   await submitValuation(page)
-  await expectValuationDollars(
-    page,
-    AI_BASELINE.fairMarketValue,
-    AI_BASELINE.sellerAsk,
-    AI_BASELINE.buyerTarget,
-  )
+  // Blank SMOH uses the same $23k fresh-engine premium as a single. The N62CJ floor does not apply.
+  await expectValuationDollars(page, 318_000, 343_000, 303_000)
   await expect(valuationResult(page)).not.toContainText('N62CJ')
+  await expect(valuationResult(page)).not.toContainText('Market calibration applied for Beech 18')
 })
 
 test('equipped F33A below the market floor is lifted to the 2025-2026 band', async ({ page }) => {
