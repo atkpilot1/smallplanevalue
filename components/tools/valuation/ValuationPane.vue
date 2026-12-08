@@ -33,12 +33,13 @@
         :listing-ask="submittedAsk"
       />
     </div>
-    <p class="val-free-note" id="v-free-note">3 free valuations per account, then $24 each or $75 for five.</p>
+    <p class="val-free-note" id="v-free-note">{{ VALUATION_PRICE_NOTE }}</p>
   </div>
 </template>
 
 <script setup lang="ts">
 import type { ValuationResult } from '~/types/app'
+import { VALUATION_PRICE_NOTE } from '~/utils/valuationPricing'
 import { TRUSTED_PARTNERS, partnerTipHtml } from '~/data/partners'
 import { getOrCreateClientId, getValuationEmail } from '~/composables/useClientId'
 import { trackEvent } from '~/composables/useAnalytics'

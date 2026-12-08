@@ -1,4 +1,5 @@
 import Stripe from 'stripe'
+import { PACK_VALUATION_COUNT } from '~/utils/valuationPricing'
 import { grantCredits } from './valuationAccess'
 
 export type CheckoutSku = 'single' | 'pack'
@@ -47,7 +48,7 @@ export function stripeClient() {
 }
 
 export function skuCredits(sku: CheckoutSku) {
-  return sku === 'pack' ? 5 : 1
+  return sku === 'pack' ? PACK_VALUATION_COUNT : 1
 }
 
 export function skuPriceId(sku: CheckoutSku) {
