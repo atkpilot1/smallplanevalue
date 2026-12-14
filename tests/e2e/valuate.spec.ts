@@ -257,12 +257,8 @@ test('1962 Beech H-18 N62CJ below the market floor is lifted to about $325,000',
 test('a Beech G18S stays on the model baseline', async ({ page }) => {
   await fillValuation(page, { make: 'Beech', model: 'G18S', year: '1960', engines: '2' })
   await submitValuation(page)
-  await expectValuationDollars(
-    page,
-    AI_BASELINE.fairMarketValue,
-    AI_BASELINE.sellerAsk,
-    AI_BASELINE.buyerTarget,
-  )
+  // Blank SMOH adds a $23,000 fresh-engine premium on the model baseline.
+  await expectValuationDollars(page, 318_000, 343_000, 303_000)
   await expect(valuationResult(page)).not.toContainText('N62CJ')
 })
 
