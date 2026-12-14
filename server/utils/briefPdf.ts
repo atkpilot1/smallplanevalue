@@ -1,4 +1,4 @@
-import { valuationFormPath, type MarketBrief } from '../../data/marketBriefs'
+import { marketSectionIntro, valuationFormPath, type MarketBrief } from '../../data/marketBriefs'
 
 /** WinAnsi widths for Helvetica, 1000 units per em. */
 const HELVETICA: Record<string, number> = {
@@ -290,8 +290,10 @@ export function renderBriefPdf(brief: MarketBrief, origin: string) {
   doc.start()
   doc.draw(brief.series.toUpperCase(), MARGIN, doc.y, 10, true, GOLD)
   doc.y -= 18
-  doc.draw(brief.subtitle, MARGIN, doc.y, 12, false, MUTED, true)
-  doc.y -= 26
+  doc.heading(marketSectionIntro.heading)
+  for (const paragraph of marketSectionIntro.paragraphs) {
+    doc.paragraph(paragraph, 11, 15, false)
+  }
   const titleSize = 20
   const colon = brief.title.indexOf(': ')
   const titleLines = colon > 0
