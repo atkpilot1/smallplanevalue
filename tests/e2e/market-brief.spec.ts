@@ -1,6 +1,42 @@
 import { test, expect } from './fixtures'
 import { openApp } from './helpers'
 
+const hiddenSources = /Sandhills|fyiAero|PlaneSnipe|Controller|Trade-A-Plane|Barnstormers/i
+
+test('homepage announces that market data is published', async ({ page }) => {
+  await openApp(page)
+  const announce = page.getByRole('complementary', { name: 'Market data announcement' })
+  await expect(announce).toBeVisible()
+  await expect(announce).toContainText('The market data is now published.')
+  await expect(announce).toContainText(
+    'Read it in Market Intelligence, starting with the December 14 Cirrus brief.',
+  )
+  await expect(announce).toContainText('This is the start, and we will only make it better.')
+  await expect(announce).toContainText('Real market data. Not hangar talk.')
+  await expect(announce.getByRole('link', { name: 'Market Intelligence' })).toHaveAttribute(
+    'href',
+    '/market-intelligence',
+  )
+  await expect(announce.getByRole('link', { name: 'December 14 Cirrus brief' })).toHaveAttribute(
+    'href',
+    '/market-intelligence/2026-12-14-cirrus',
+  )
+  await expect(announce).not.toContainText(hiddenSources)
+
+  await announce.getByRole('link', { name: 'Market Intelligence' }).click()
+  await expect(page).toHaveURL(/\/market-intelligence\/?$/)
+  const lead = page.locator('.market-published')
+  await expect(lead).toHaveText(
+    'The market data is now published. Start with the December 14 Cirrus brief. This is the start, and we will only make it better.',
+  )
+  await expect(lead.getByRole('link', { name: 'December 14 Cirrus brief' })).toHaveAttribute(
+    'href',
+    '/market-intelligence/2026-12-14-cirrus',
+  )
+  await expect(lead).not.toContainText(hiddenSources)
+  await expect(page.locator('main')).not.toContainText(hiddenSources)
+})
+
 test('public Monday Market Brief needs no login', async ({ page }) => {
   await openApp(page)
   await page.getByRole('navigation').getByRole('link', { name: 'Market Intelligence' }).click()
