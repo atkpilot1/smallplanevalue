@@ -7,6 +7,8 @@
     - /url: "#how-it-works"
   - link "Aircraft types":
     - /url: "#aircraft-types"
+  - link "Market Intelligence":
+    - /url: /market-intelligence
   - link "Get a valuation":
     - /url: "#app"
   - button "Look up my plane"
@@ -76,6 +78,8 @@
     - /url: "#how-it-works"
   - link "Aircraft types":
     - /url: "#aircraft-types"
+  - link "Market Intelligence":
+    - /url: /market-intelligence
   - link "Share on Facebook":
     - /url: https://www.facebook.com/sharer/sharer.php?u=http%3A%2F%2Flocalhost%3A3100
   - link "Share on X":
