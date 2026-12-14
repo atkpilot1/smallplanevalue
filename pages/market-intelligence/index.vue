@@ -5,6 +5,11 @@
       <div class="market-wrap">
         <p class="hero-kicker">Market Intelligence</p>
         <h1>The Monday Market Brief</h1>
+        <p class="market-published">
+          The market data is now published.
+          Start with the <a href="/market-intelligence/2026-12-14-cirrus">December 14 Cirrus brief</a>.
+          This is the start, and we will only make it better.
+        </p>
         <MarketSectionIntro />
         <p class="market-meta">
           <span class="market-free">Free to read. No login.</span>
