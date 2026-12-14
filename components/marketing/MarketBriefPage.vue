@@ -5,7 +5,7 @@
       <div class="market-wrap">
         <p class="hero-kicker">{{ brief.series }}</p>
         <h1>{{ brief.title }}</h1>
-        <p class="hero-sub">{{ brief.subtitle }}</p>
+        <MarketSectionIntro />
         <p class="market-meta">
           <span>{{ brief.edition }} edition</span>
           <span aria-hidden="true">·</span>

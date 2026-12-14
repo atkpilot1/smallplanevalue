@@ -977,6 +977,23 @@ letter-spacing: 0.02em;
 color: var(--white);
 max-width: 18em;
 }
+.market-intro { margin-top: 1.15rem; max-width: 40rem; }
+.market-hero .market-intro h2 {
+font-family: var(--display);
+font-size: clamp(26px, 3vw, 36px);
+line-height: 1;
+letter-spacing: 0.02em;
+color: var(--white);
+margin: 0 0 0.85rem;
+}
+.market-intro p {
+color: rgba(247,245,240,0.82);
+font-size: 16px;
+line-height: 1.65;
+margin: 0 0 0.75rem;
+max-width: 62ch;
+}
+.market-intro .hero-sub { margin-bottom: 0; }
 .market-meta {
 display: flex; flex-wrap: wrap; gap: 0.35rem 0.7rem;
 align-items: center;

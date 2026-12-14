@@ -5,7 +5,7 @@
       <div class="market-wrap">
         <p class="hero-kicker">Market Intelligence</p>
         <h1>The Monday Market Brief</h1>
-        <p class="hero-sub">Real market data. Not hangar talk.</p>
+        <MarketSectionIntro />
         <p class="market-meta">
           <span class="market-free">Free to read. No login.</span>
         </p>
