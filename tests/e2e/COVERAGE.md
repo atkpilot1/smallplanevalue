@@ -18,6 +18,7 @@ Deterministic valuation dollars are pinned to the mocked AI baseline (`$320,000`
 
 - [x] Nav shows **Sign In** (not **Manage Account**) next to **Look up my plane**
 - [x] **Sign In** opens a dialog; Close and Escape dismiss it
+- [x] Sign In dialog shows **Use an access code.** under **Send code**, and email sign-in stays available
 - [x] Empty / invalid email stay on the email step with an error
 - [x] Full OTP: Mailpit code → **Manage Account**, account popup shows email, **Free remaining** `3`, **Paid credits** `0`, **Valuations run** `0`, buy buttons, reload keeps session, **Sign out** returns **Sign In**
 - [x] Bad OTP stays logged out and shows an error
