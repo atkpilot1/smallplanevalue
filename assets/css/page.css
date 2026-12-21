@@ -1185,3 +1185,62 @@ nav { padding: 0 1.5rem; }
 .market-article, .market-list { padding-left: 1.5rem; padding-right: 1.5rem; }
 .market-cta { padding: 22px 18px 24px; }
 }
+
+/* ── flying clubs ────────────────────────────────────── */
+.club-lead { margin-top: 1rem; max-width: 36rem; font-size: 18px; line-height: 1.6; color: rgba(247,245,240,0.82); }
+.club-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 1.6rem; }
+.club-section { padding: 64px 5vw; scroll-margin-top: 60px; }
+.club-section-alt { background: var(--offwhite); }
+.club-section .section-body { color: rgba(11,37,69,0.78); font-weight: 400; }
+.club-section .section-body + .section-body { margin-top: 0.75rem; }
+.club-section a:not(.btn-primary) { color: var(--sky-light); font-weight: 500; }
+.club-calc, .club-inputs, .club-split { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 2rem; }
+.club-split { margin-top: 0; gap: 48px; align-items: start; }
+.club-calc > *, .club-inputs > *, .club-split > * { min-width: 0; }
+.club-panel, .club-form {
+background: var(--card-bg);
+border: 1px solid var(--card-border);
+border-radius: var(--radius-lg);
+padding: 24px;
+}
+.club-panel legend { float: left; width: 100%; font-size: 17px; font-weight: 500; margin-bottom: 14px; }
+.club-panel legend + * { clear: both; }
+.club-section .form-group label { color: #56677a; }
+.club-section .form-group input, .club-section .form-group select { font-size: 16px; }
+.club-section .form-group input:focus-visible, .club-section .form-group select:focus-visible { outline: 2px solid var(--sky-light); outline-offset: 1px; }
+.club-hint { font-size: 13px; line-height: 1.45; color: #56677a; margin-top: 5px; }
+.club-hint-row { margin: -4px 0 16px; }
+.club-result { background: var(--sky); color: var(--white); border-radius: var(--radius-lg); padding: 28px 24px; }
+.club-result-lbl { font-size: 15px; color: rgba(247,245,240,0.78); }
+.club-result-val { font-family: var(--display); font-size: clamp(34px, 4vw, 50px); line-height: 1.05; letter-spacing: 0.02em; color: var(--accent); margin: 4px 0 18px; }
+.club-result-empty { font-size: 17px; margin-top: 8px; max-width: 34ch; }
+.club-lines > div { display: flex; justify-content: space-between; gap: 16px; padding: 8px 0; border-top: 1px solid rgba(255,255,255,0.14); font-size: 15px; }
+.club-lines dd { font-family: var(--mono); font-size: 14px; text-align: right; }
+.club-lines-total { font-weight: 500; }
+.club-note { max-width: 74ch; margin-top: 1.25rem; font-size: 14px; line-height: 1.6; color: #56677a; }
+.club-table { background: var(--card-bg); border: 1px solid var(--card-border); border-radius: var(--radius-lg); padding: 16px; margin: 20px 0 0; }
+.club-table caption { text-align: left; font-size: 14px; color: #56677a; padding: 0 12px 8px; }
+.club-table thead th { color: #56677a; }
+.club-table tbody th { font-size: 16px; color: var(--sky); letter-spacing: 0; vertical-align: top; }
+.club-table tr:nth-child(even) td { background: none; }
+.club-table td { vertical-align: top; }
+.club-table tr td.club-best { background: rgba(232,160,32,0.16); }
+.club-per-hour, .club-year, .club-best-tag { display: block; }
+.club-per-hour { font-size: 18px; font-weight: 500; }
+.club-year { color: #56677a; }
+.club-best-tag { font-family: var(--body); font-size: 12px; font-weight: 500; }
+.club-verdict { margin-top: 1.25rem; font-size: 18px; font-weight: 500; max-width: 60ch; }
+.club-form .form-group { margin-bottom: 12px; }
+.club-form .form-grid-2 { margin-bottom: 0; }
+.club-form-small { font-size: 13px; color: #56677a; margin-top: 10px; }
+.club-form-error { color: var(--danger); font-size: 14px; margin-top: 10px; }
+.club-form-done { font-size: 17px; font-weight: 500; }
+.val-share-link { display: inline-flex; align-items: center; gap: 6px; margin-top: 1rem; font-size: 14px; font-weight: 500; color: var(--sky-light); }
+@media (max-width: 768px) {
+.club-section { padding: 48px 1.5rem; }
+.club-calc, .club-inputs, .club-split { grid-template-columns: 1fr; }
+.club-split { gap: 24px; }
+.club-panel, .club-form { padding: 20px 16px; }
+.club-table { padding: 12px 4px; }
+.club-table .market-figure th, .club-table th, .club-table td { padding-left: 8px; padding-right: 8px; }
+}

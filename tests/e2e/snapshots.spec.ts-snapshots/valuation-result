@@ -10,4 +10,7 @@
 - button "Too low"
 - button "About right"
 - button "Too high"
-- text: Priced slightly above market This aircraft is well equipped and fairly priced for the market. NEGOTIATING GUIDANCE  Ask for recent annual  Verify SMOH logs AI-generated for research purposes only. Not a certified appraisal. Engage an ASA-certified appraiser for financing or insurance.
+- text: Priced slightly above market This aircraft is well equipped and fairly priced for the market. NEGOTIATING GUIDANCE  Ask for recent annual  Verify SMOH logs
+- link "Sharing this plane? Work out what one share is worth ":
+  - /url: /\/clubs\?low=\d+&high=\d+#share/
+- text: AI-generated for research purposes only. Not a certified appraisal. Engage an ASA-certified appraiser for financing or insurance.

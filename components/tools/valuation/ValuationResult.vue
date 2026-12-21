@@ -82,6 +82,7 @@
         <div v-for="(t, i) in tips" :key="i" class="tip-item"><i class="ti ti-arrow-right"></i><span>{{ t }}</span></div>
       </div>
     </div>
+    <a v-if="fmv > 0" class="val-share-link" :href="shareHref">Sharing this plane? Work out what one share is worth <i class="ti ti-arrow-right" aria-hidden="true"></i></a>
     <div class="note-box" style="margin-top:1rem">AI-generated for research purposes only. Not a certified appraisal. Engage an ASA-certified appraiser for financing or insurance.</div>
   </div>
 </template>
@@ -108,6 +109,11 @@ const marketAsk = computed(() => props.v ? (props.v.sellerAsk || props.v.askHigh
 const seller = computed(() => marketAsk.value || props.listingAsk)
 const fmv = computed(() => props.v ? (props.v.fairMarketValue || props.v.askMid || 0) : 0)
 const buyer = computed(() => props.v ? (props.v.buyerTarget || props.v.askLow || 0) : 0)
+// Buyer target to fair market value: asking prices would overstate a share.
+const shareHref = computed(() => {
+  const low = Math.round(buyer.value > 0 ? Math.min(buyer.value, fmv.value) : fmv.value)
+  return `/clubs?low=${low}&high=${Math.round(fmv.value)}#share`
+})
 const fmvPct = computed(() => {
   const total = seller.value - buyer.value
   return total > 0 ? Math.round((fmv.value - buyer.value) / total * 100) : 50

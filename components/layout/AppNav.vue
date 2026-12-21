@@ -12,6 +12,7 @@
         href="/market-intelligence"
         :aria-current="onMarket ? 'page' : undefined"
       >Market Intelligence</a>
+      <a href="/clubs" :aria-current="onClubs ? 'page' : undefined">Clubs</a>
       <a :href="valuationHref">Get a valuation</a>
     </div>
     <div class="nav-actions">
@@ -27,7 +28,7 @@
 
 <script setup lang="ts">
 const { user, openLogin, openAccount } = useAuth()
-const { sectionHref, logoHref, valuationHref, onMarket, goToTools } = useSiteNav()
+const { sectionHref, logoHref, valuationHref, onMarket, onClubs, goToTools } = useSiteNav()
 
 function onAccount() {
   if (user.value) openAccount()
