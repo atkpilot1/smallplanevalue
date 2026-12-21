@@ -1,5 +1,6 @@
 import { test, expect } from './fixtures'
-import { openApp } from './helpers'
+import { signInWithAdminSession } from './auth'
+import { fillMidtimeValuation, openApp, submitValuation } from './helpers'
 
 test('nav opens the clubs page', async ({ page }) => {
   await openApp(page)
@@ -53,4 +54,15 @@ test('partner form posts to feedback, and failures say so', async ({ page, conso
   await form.getByRole('button').click()
   await expect(form.getByRole('status')).toContainText("you're on the list")
   expect(body).toMatchObject({ email: 'pilot@example.com', message: '[club-partners] | Airport: KBAZ | Looking for: A share to buy' })
+})
+
+test('a valuation links to the share calculator with its numbers', async ({ page }) => {
+  await openApp(page)
+  await signInWithAdminSession(page)
+  await fillMidtimeValuation(page)
+  await submitValuation(page)
+  await page.getByRole('link', { name: /Sharing this plane/ }).click()
+  await expect(page).toHaveURL(/\/clubs\?low=\d+&high=\d+#share$/)
+  await expect(page.getByLabel('PLANE VALUE, HIGH')).toHaveValue(/^\$[\d,]+$/)
+  await expect(page.getByTestId('share-result')).toContainText('Group equity')
 })
