@@ -13,15 +13,27 @@
     - /url: "#app"
   - button "Look up my plane"
   - button "Sign In"
+- complementary "Market data announcement":
+  - paragraph:
+    - text: The market data is now published. Read it in
+    - link "Market Intelligence":
+      - /url: /market-intelligence
+    - text: ", starting with the"
+    - link /December \d+ Cirrus brief/:
+      - /url: /market-intelligence/2026-12-14-cirrus
+    - text: . This is the start, and we will only make it better.
+  - paragraph: Real market data. Not hangar talk.
 - text:  The Honest GA Valuation Tool
 - heading "Know What Your Plane Is Worth." [level=1]
 - paragraph: Real asking price ranges for piston singles, twins, LSA, and experimental aircraft — with transparent discount bands, not fabricated sale prices.
 - paragraph: /Unlike index tools or \d+-page reports — built for the listing you're looking at right now\./
-- link " Get a free valuation":
+- paragraph: /3 free valuations per account, then \$\d+ each or \$\d+ for five\./
+- paragraph: /Valuations from a retired UPS airline captain with over \d+,\d+ flight hours, who currently owns a Beechcraft Baron and previously owned a Beechcraft Bonanza\./
+- link " Get a valuation":
   - /url: "#app"
 - link " How it works":
   - /url: "#how-it-works"
-- text: /6 Aircraft categories AI Powered estimates \d+% Free to use 0 Fabricated sale prices/
+- text: 6 Aircraft categories AI Powered estimates FAA N-number lookup 0 Fabricated sale prices
 - img /Cessna \d+/
 - text: "/ Piston Single Cessna \\d+ 6-seat utility single · commonly used for utility and bush operations Typical ask: \\$[\\d,.]+[bkmBKM]+-\\$[\\d,.]+[bkmBKM]+/"
 - img /Cessna \d+/
