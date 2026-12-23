@@ -12,7 +12,9 @@ test('copy-for-BeechTalk sets the copied confirmation', async ({ page, context }
   await expect(page.getByText(/Copied/)).toBeVisible()
   const copied = await page.evaluate(() => navigator.clipboard.readText())
   expect(copied).toContain(new URL(page.url()).origin)
-  expect(copied).toContain('honest asking ranges')
+  expect(copied).toContain('Honest asking ranges')
+  expect(copied).toContain('3 free valuations per account, then $24 each or $75 for five.')
+  expect(copied).not.toMatch(/Free GA aircraft valuations/i)
 })
 
 test('Facebook and X links point at the current origin', async ({ page }) => {

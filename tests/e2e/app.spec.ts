@@ -26,6 +26,11 @@ test('homepage states the valuation allowance before a visitor starts', async ({
   await tab(page, 'feedback').click()
   await expect(page.getByText(/free beta/i)).toHaveCount(0)
   await expect(page.getByText(/want your honest take/i)).toBeVisible()
+  const shareHref = await page.getByRole('link', { name: 'Share on X' }).getAttribute('href')
+  expect(shareHref).toBeTruthy()
+  const shareText = decodeURIComponent(shareHref || '')
+  expect(shareText).toContain('3 free valuations per account, then $24 each or $75 for five.')
+  expect(shareText).not.toMatch(/Free GA aircraft valuations/i)
 })
 
 test('tab switching activates each pane', async ({ page }) => {
