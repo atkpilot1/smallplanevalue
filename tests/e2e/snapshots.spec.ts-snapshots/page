@@ -13,6 +13,16 @@
     - /url: "#app"
   - button "Look up my plane"
   - button "Sign In"
+- complementary "Market data announcement":
+  - paragraph:
+    - text: The market data is now published. Read it in
+    - link "Market Intelligence":
+      - /url: /market-intelligence
+    - text: ", starting with the"
+    - link /December \d+ Cirrus brief/:
+      - /url: /market-intelligence/2026-12-14-cirrus
+    - text: . This is the start, and we will only make it better.
+  - paragraph: Real market data. Not hangar talk.
 - text:  The Honest GA Valuation Tool
 - heading "Know What Your Plane Is Worth." [level=1]
 - paragraph: Real asking price ranges for piston singles, twins, LSA, and experimental aircraft — with transparent discount bands, not fabricated sale prices.
@@ -80,6 +90,8 @@
     - /url: "#aircraft-types"
   - link "Market Intelligence":
     - /url: /market-intelligence
+  - link "Before You Buy":
+    - /url: /before-you-buy
   - link "Share on Facebook":
     - /url: https://www.facebook.com/sharer/sharer.php?u=http%3A%2F%2Flocalhost%3A3100
   - link "Share on X":
