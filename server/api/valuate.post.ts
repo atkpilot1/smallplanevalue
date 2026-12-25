@@ -443,12 +443,20 @@ export default defineEventHandler(async (event) => {
     'CRITICAL PRICING RULES: 1) In your JSON, sellerAsk is typical MARKET list price from comps; fairMarketValue is 8–15% below that sellerAsk (buyers rarely pay full ask). This spread is internal to your three numbers — it is NOT relative to any LISTING ASK line above. 2) BASELINE ENGINE: assume MID-TIME engines (50% of TBO consumed) in your base numbers — a deterministic dollar adjustment is applied after your response from actual SMOH. Do NOT double-count engine time in your JSON. 3) A 1970s airplane is worth less than the same model from the 1990s, but major STCs (turbonormalized IO-550, TKS, A/C) stack additively on Bonanzas. 4) A 1976 A36 Bonanza with 4000+ hours and older avionics has fair value $240–290k even with IO-550 conversion; a glass-panel, low-time, turbonormalized F33A is a different tier ($320–420k). 5) Only modern glass cockpit A36s (G500/G1000, 1990s+, low time) reach $350k+ without turbo norm. Keep spread between your sellerAsk and buyerTarget within 10–15%.\n\n'
   // --- Internal database comparables (always injected) ----------------------
   // Fuzzy-match the make/model against our scraped Trade-A-Plane catalog and
-  // inject the full detail of each price-bearing match. Year is intentionally
-  // NOT used to filter — nearby years of the same make/model are useful comps.
-  const dbComps = findComparables({ make: d.make, model: d.model, limit: 6 })
+  // inject the full detail of each price-bearing match. Non-Cirrus years are
+  // not filtered. Cirrus G3 comps split Avidyne Entegra from Perspective.
+  const dbComps = findComparables({
+    make: d.make,
+    model: d.model,
+    limit: 6,
+    year: d.year,
+    avionics: d.avionics,
+    notes: d.notes,
+    avionicsPackage: d.avionicsPackage,
+  })
   if (dbComps.length) {
     prompt +=
-      'INTERNAL DATABASE COMPARABLES — real Trade-A-Plane listings (asking prices) from our own catalog, matched by make/model (years deliberately NOT filtered, so nearby years are included — adjust for year/spec differences yourself). Treat these as primary evidence alongside your web search:\n\n' +
+      'INTERNAL DATABASE COMPARABLES — real Trade-A-Plane listings (asking prices) from our own catalog, matched by make/model. For Cirrus, Avidyne Entegra and Garmin Perspective airplanes are kept apart when the factory panel can be read, and year is kept reasonably close when the catalog has enough listings. For other makes, years are deliberately NOT filtered, so nearby years are included — adjust for year/spec differences yourself. Treat these as primary evidence alongside your web search:\n\n' +
       formatComparables(dbComps) +
       '\n\nThese are ASKING prices, not sold prices. Use them together with live web data; reconcile differences in year, hours, avionics and condition when pricing.\n\n'
   } else {
@@ -485,7 +493,8 @@ export default defineEventHandler(async (event) => {
           description:
             'Search the internal Trade-A-Plane aircraft database for comparable listings by make/model. ' +
             'Returns real listings WITH asking prices and full detail (year, total time, avionics, condition notes). ' +
-            'Year is NOT used to filter, so nearby years of the same make/model are included. ' +
+            'For Cirrus, Avidyne Entegra and Garmin Perspective listings are split when the subject panel is known, and year is kept reasonably close when enough listings exist. ' +
+            'For other makes, year is NOT used to filter, so nearby years of the same make/model are included. ' +
             'Use this to get more or alternately-spelled comparables beyond the ones pre-loaded into the prompt.',
           inputSchema: z.object({
             make: z.string().describe('Aircraft manufacturer, e.g. "PIPER", "CESSNA", "BEECHCRAFT".'),
@@ -501,7 +510,15 @@ export default defineEventHandler(async (event) => {
               .describe('Maximum number of comparables to return (default 6).'),
           }),
           execute: async ({ make, model, limit }) => {
-            const comps = findComparables({ make, model, limit: limit ?? 6 })
+            const comps = findComparables({
+              make,
+              model,
+              limit: limit ?? 6,
+              year: d.year,
+              avionics: d.avionics,
+              notes: d.notes,
+              avionicsPackage: d.avionicsPackage,
+            })
             return {
               count: comps.length,
               comparables: formatComparables(comps),

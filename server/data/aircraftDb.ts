@@ -12,13 +12,20 @@
  *  - The raw `price` field in the source JSON is unreliable (frequently doubled,
  *    e.g. 195000195000), so the asking price is parsed from `priceText` first
  *    and only falls back to a sanitized `price`.
- *  - Year is NOT used to filter — nearby years of the same make/model are
- *    valuable comps. Year is only carried through as data on each comp.
+ *  - Year is NOT used to filter non-Cirrus comps — nearby years of the same
+ *    make/model are valuable comps. Cirrus G3 comps also split Avidyne Entegra
+ *    from Garmin Perspective and keep year reasonably close when the catalog
+ *    has enough listings.
  * --------------------------------------------------------------------------
  */
 import Fuse from 'fuse.js'
 import type { ForSaleCount } from '../../types/app'
 import rawDb from './aircraft-db.json'
+import {
+  isCirrusAircraft,
+  selectCirrusComparables,
+  type CirrusComparableSubject,
+} from './cirrusComparables'
 
 /** A normalized, price-bearing comparable listing ready for the LLM. */
 export interface Comparable {
@@ -210,19 +217,34 @@ export interface FindComparablesOptions {
   model: string
   /** Max comps to return (default 6). Kept small to avoid context bloat. */
   limit?: number
+  year?: string | number | null
+  avionics?: string[] | null
+  notes?: string | null
+  avionicsPackage?: string | null
 }
 
 /**
  * Fuzzy-search the internal database for comps matching a make/model.
- * Year is intentionally NOT used to filter — nearby years are useful comps.
- * Only price-bearing listings are ever returned.
+ * Non-Cirrus year is intentionally NOT used to filter — nearby years are
+ * useful comps. Cirrus subjects are split by factory panel when that panel
+ * can be read or inferred. Only price-bearing listings are ever returned.
  */
-export function findComparables({ make, model, limit = 6 }: FindComparablesOptions): Comparable[] {
+export function findComparables({
+  make,
+  model,
+  limit = 6,
+  year,
+  avionics,
+  notes,
+  avionicsPackage,
+}: FindComparablesOptions): Comparable[] {
   const query = [make, model].filter(Boolean).join(' ').trim()
   if (!query) return []
 
-  // Fuse extended search: AND the tokens so we don't match unrelated makes.
-  const results = fuse().search(query, { limit: Math.max(limit * 3, 18) })
+  const cirrus = isCirrusAircraft(make, model)
+  // Cirrus needs a wider pool so panel and year ranking can drop mixed G3s.
+  const searchLimit = cirrus ? Math.max(limit * 8, 40) : Math.max(limit * 3, 18)
+  const results = fuse().search(query, { limit: searchLimit })
 
   const seen = new Set<string>()
   const out: Comparable[] = []
@@ -230,9 +252,20 @@ export function findComparables({ make, model, limit = 6 }: FindComparablesOptio
     if (seen.has(r.item.listingId)) continue
     seen.add(r.item.listingId)
     out.push(r.item)
-    if (out.length >= limit) break
+    if (!cirrus && out.length >= limit) break
   }
-  return out
+
+  if (!cirrus) return out
+
+  const subject: CirrusComparableSubject = {
+    make,
+    model,
+    year,
+    avionics,
+    notes,
+    avionicsPackage,
+  }
+  return selectCirrusComparables(out, subject, limit)
 }
 
 /** Total number of price-bearing comparables available (for diagnostics). */
