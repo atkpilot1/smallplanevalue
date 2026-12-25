@@ -50,8 +50,20 @@ jobs:
       - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium
 
+      # Supabase publishes 54320-54329, which sit inside Linux's ephemeral
+      # port range. An outbound connection on the runner can hold one of
+      # those ports when Docker binds it, and Mailpit then fails with
+      # "address already in use" on 54324.
+      - name: Reserve Supabase local ports
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
+
       - name: Start local Supabase
-        run: npm run db:start
+        run: |
+          if ! npm run db:start; then
+            echo "Supabase start failed; stopping leftovers and retrying once."
+            npx supabase stop --no-backup || true
+            npm run db:start
+          fi
 
       - name: Run Playwright
         run: npm run test:e2e

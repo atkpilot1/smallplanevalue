@@ -6,7 +6,7 @@ function siteShareUrlFromOrigin(origin: string) {
 
 export function shareBlurbText(origin?: string) {
   const site = siteShareUrlFromOrigin(origin || (import.meta.client ? window.location.origin : 'https://smallplanevalue.com'))
-  return 'Free GA aircraft valuations at ' + site + ' — honest asking ranges and fair-market estimates, no fabricated sale prices. Paste a listing or enter your aircraft. Looking for feedback from pilots — especially BeechTalk and type-club folks. Try it and tell us what we got right or wrong.'
+  return 'GA aircraft valuations at ' + site + ' — 3 free valuations per account, then $24 each or $75 for five. Honest asking ranges and fair-market estimates, no fabricated sale prices. Paste a listing or enter your aircraft. Looking for feedback from pilots — especially BeechTalk and type-club folks. Try it and tell us what we got right or wrong.'
 }
 
 export function useShare() {
