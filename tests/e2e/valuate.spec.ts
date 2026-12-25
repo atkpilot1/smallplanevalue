@@ -208,6 +208,89 @@ test('itemized avionics skip the panel-package dollar add', async ({ page }) => 
   await expect(valuationResult(page)).not.toContainText('+$45,000')
 })
 
+test('avionics panel dropdown lists factory Entegra and factory plus ADS-B', async ({ page }) => {
+  await openTab(page, 'val')
+  const panel = field(pane(page, 'val'), 'Avionics panel')
+  await expect(
+    panel.locator('option', { hasText: 'Avidyne Entegra — 2003–2007 factory; 2008 if still Entegra' }),
+  ).toHaveCount(1)
+  await expect(
+    panel.locator('option', { hasText: 'Factory avionics plus ADS-B — 2007 Entegra, dual GNS 430W, S-TEC 55X' }),
+  ).toHaveCount(1)
+  await expect(
+    panel.locator('option', { hasText: 'Factory Cirrus Perspective plus ADS-B — 2008 option, 2009–2016 standard' }),
+  ).toHaveCount(1)
+})
+
+test('factory avionics plus ADS-B stays on the factory baseline', async ({ page }) => {
+  await fillMidtimeValuation(page, {
+    make: 'Cirrus',
+    model: 'SR22',
+    year: '2007',
+    avionicsPackage: 'Factory avionics plus ADS-B',
+    asking: '400000',
+  })
+  await submitValuation(page)
+  await expectValuationDollars(
+    page,
+    AI_BASELINE.fairMarketValue,
+    AI_BASELINE.sellerAsk,
+    AI_BASELINE.buyerTarget,
+  )
+  const result = valuationResult(page)
+  await expect(result).toContainText('Factory avionics plus ADS-B')
+  await expect(result.locator('.metric').filter({ hasText: 'Avionics' })).toContainText('0%')
+  await expect(result).not.toContainText('+$45,000')
+  await expect(result).not.toContainText('+$60,000')
+  await expect(result).not.toContainText('Modern glass premium')
+  await expect(result).not.toContainText('+5%')
+  await expect(result).not.toContainText('above-average avionics')
+})
+
+test('factory Cirrus Perspective plus ADS-B stays on the factory baseline', async ({ page }) => {
+  await fillMidtimeValuation(page, {
+    make: 'Cirrus',
+    model: 'SR22',
+    year: '2010',
+    avionicsPackage: 'Factory Cirrus Perspective plus ADS-B',
+  })
+  await submitValuation(page)
+  await expectValuationDollars(
+    page,
+    AI_BASELINE.fairMarketValue,
+    AI_BASELINE.sellerAsk,
+    AI_BASELINE.buyerTarget,
+  )
+  const result = valuationResult(page)
+  await expect(result).toContainText('Factory Cirrus Perspective plus ADS-B')
+  await expect(result.locator('.metric').filter({ hasText: 'Avionics' })).toContainText('0%')
+  await expect(result).not.toContainText('+$45,000')
+  await expect(result).not.toContainText('+$60,000')
+  await expect(result).not.toContainText('Modern glass premium')
+  await expect(result).not.toContainText('+5%')
+})
+
+test('Avidyne Entegra stays on the factory baseline', async ({ page }) => {
+  await fillMidtimeValuation(page, {
+    make: 'Cirrus',
+    model: 'SR22',
+    year: '2007',
+    avionicsPackage: 'Avidyne Entegra',
+  })
+  await submitValuation(page)
+  await expectValuationDollars(
+    page,
+    AI_BASELINE.fairMarketValue,
+    AI_BASELINE.sellerAsk,
+    AI_BASELINE.buyerTarget,
+  )
+  const result = valuationResult(page)
+  await expect(result).toContainText('Avidyne Entegra')
+  await expect(result.locator('.metric').filter({ hasText: 'Avionics' })).toContainText('0%')
+  await expect(result).not.toContainText('Modern glass premium')
+  await expect(result).not.toContainText('+5%')
+})
+
 test('missing logbooks apply a −18% records adjustment', async ({ page }) => {
   await fillMidtimeValuation(page, { logbooks: 'Missing / incomplete' })
   await submitValuation(page)

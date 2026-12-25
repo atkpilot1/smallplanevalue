@@ -238,7 +238,11 @@ function cirrusGuide(yearStr: string, model: string, genOverride?: string): stri
   g += '  (SF50 Vision Jet: G1 = 2016-2018 | G2/G2+ = 2019-2022 | G2+ current = 2023+)\n\n'
 
   g += 'Standard avionics by generation (already included — do NOT add as an extra unless upgraded beyond stock):\n'
-  g += '  G1-G2: Avidyne Entegra. G3: Avidyne or early Cirrus Perspective (Garmin). G5: Cirrus Perspective (Garmin). G6+: Cirrus Perspective+ (Garmin, faster, larger displays, FIKI common). SF50: Cirrus Perspective Touch / Perspective Touch+.\n\n'
+  g += '  2003-2006: Avidyne Entegra. 2007 G3: Avidyne Entegra. 2008 G3: Avidyne Entegra or Garmin Perspective. 2009 G3: transition to standard Garmin Perspective. 2010-2016: Garmin Perspective.\n'
+  g += '  Perspective was a $48,000 factory upgrade on the SR22 starting May 2008, and standard by July 2009. Confirm the panel on a 2008 or 2009 airplane.\n'
+  g += '  G3 comparables must be split into Avidyne and Perspective groups — do not mix those panels as if they were the same package.\n'
+  g += '  A 2007 factory package is Avidyne Entegra, dual Garmin GNS 430W, and S-TEC 55X. That is the baseline, not above-average avionics. An ADS-B mandate upgrade (for example GTX 345 In/Out) is one compliance item, not a glass retrofit.\n'
+  g += '  G6+: Perspective+ (faster, larger displays, FIKI common). SF50: Perspective Touch / Perspective Touch+.\n\n'
 
   g += 'Approx 2025-2026 RETAIL ASKING bands (anchor with live comps; FIKI, low time, AC, and Perspective+ push to the top):\n'
   g += '  SR20:  G1-G2 $150-220k | G3 $200-300k | G5 $300-400k | G6 $380-520k | G7 $560k+.\n'
@@ -418,17 +422,31 @@ export default defineEventHandler(async (event) => {
         'Cap total POSITIVE avionics value at 40% of the base airframe value; the ADS-B penalty (if any) always applies in full.\n\n'
     }
   } else if (d.avionicsPackage && avionicsPackageValue(d.avionicsPackage)) {
-    // Simplified "panel package" path. The package dollar value is added
-    // deterministically AFTER the estimate (see applyAvionicsPackage), so the
-    // model must price a neutral basic-IFR panel and NOT value avionics itself.
-    prompt +=
-      'AVIONICS: price this aircraft assuming a basic IFR panel (a WAAS GPS + ADS-B Out). The actual panel upgrade value is added automatically AFTER your estimate, so DO NOT add or subtract avionics value yourself and do NOT mention the avionics/panel in keyFinding or analysis.\n\n'
+    const pkg = avionicsPackageValue(d.avionicsPackage)!
+    if (pkg.factoryBaseline) {
+      // Factory glass / factory panel plus the ADS-B mandate upgrade. Comps
+      // already include factory equipment, so do not reprice as a basic-IFR
+      // retrofit and do not apply an above-average avionics premium.
+      prompt +=
+        'AVIONICS: the user selected "' + d.avionicsPackage + '". ' + pkg.note + ' ' +
+        'Treat factory-equipped avionics as the baseline already reflected in comparable aircraft of this make, model, and generation. ' +
+        'Do NOT apply an above-average, modern-glass, or premium avionics adjustment. ' +
+        'ADS-B In/Out required by the mandate is one compliance upgrade, not a panel retrofit and not two upgrades. ' +
+        'There is no separate minor-upgrade dollar amount for this package, so do not add a package premium. ' +
+        'Price the aircraft at the factory-avionics baseline. Do NOT mention an avionics premium in keyFinding or analysis.\n\n'
+    } else {
+      // Simplified "panel package" path. The package dollar value is added
+      // deterministically AFTER the estimate (see applyAvionicsPackage), so the
+      // model must price a neutral basic-IFR panel and NOT value avionics itself.
+      prompt +=
+        'AVIONICS: price this aircraft assuming a basic IFR panel (a WAAS GPS + ADS-B Out). The actual panel upgrade value is added automatically AFTER your estimate, so DO NOT add or subtract avionics value yourself and do NOT mention the avionics/panel in keyFinding or analysis.\n\n'
+    }
   }
 
   prompt +=
     'Aircraft: ' + (d.year || '?') + ' ' + d.make + ' ' + d.model + '\nTTAF: ' + (d.ttaf || '?') + ' hrs\n' + d.engineInfo + '\n'
   prompt +=
-    'Annual: ' + (d.annualInfo || 'Unknown') + '. Condition: ' + d.cond + ', Paint/Interior: ' + d.cosm + '\nAvionics: ' + (avs.length ? avs.join(', ') : 'Standard/basic') + '\n'
+    'Annual: ' + (d.annualInfo || 'Unknown') + '. Condition: ' + d.cond + ', Paint/Interior: ' + d.cosm + '\nAvionics: ' + (avs.length ? avs.join(', ') : (d.avionicsPackage || 'Standard/basic')) + '\n'
   prompt +=
     'Logbooks: ' + (d.logbooks || 'Unknown') + '. Damage history: ' + (d.damage || 'Unknown') + '\nNotes: ' + (d.notes || 'none') + '\n'
   prompt +=
@@ -653,7 +671,18 @@ function applyAvionicsPackage(
   pkgName: string,
 ): z.infer<typeof valSchema> {
   const pkg = avionicsPackageValue(pkgName)
-  if (!pkg || pkg.value === 0) return v
+  if (!pkg) return v
+  // Factory packages stay on the factory baseline. There is no minor-upgrade
+  // dollar amount in the package table, so ADS-B mandate compliance adds $0
+  // and the result must not keep an AI above-average / +% avionics premium.
+  if (pkg.factoryBaseline) {
+    return {
+      ...v,
+      avImpact: '0%',
+      avVerdict: pkgName,
+    }
+  }
+  if (pkg.value === 0) return v
   const add = pkg.value
   const round = (n: number) => Math.round(n / 1000) * 1000
   const adjusted = {
@@ -691,12 +720,30 @@ function damageFactor(damage: string): number {
 // Simplified avionics "panel package" presets. Each maps to an approximate
 // added value (in dollars) over a basic IFR panel. These are deliberately
 // conservative resale-VALUE figures (not install cost) and easy to tune.
-function avionicsPackageValue(pkg: string): { value: number; note: string } | null {
+function avionicsPackageValue(pkg: string): { value: number; note: string; factoryBaseline?: boolean } | null {
   switch (pkg) {
     case 'Steam / round-gauge (basic)':
       return { value: 0, note: 'Legacy steam gauges — no avionics premium; may need ADS-B and upgrades.' }
     case 'Basic IFR (GPS + ADS-B)':
       return { value: 8000, note: 'A WAAS GPS navigator plus ADS-B Out — the practical baseline buyers expect.' }
+    case 'Avidyne Entegra':
+      return {
+        value: 0,
+        factoryBaseline: true,
+        note: 'Avidyne Entegra is the factory glass for 2003-2006 Cirrus, 2007 G3, and 2008 G3 airplanes that still have Entegra. Factory equipment is the baseline, not a retrofit premium.',
+      }
+    case 'Factory avionics plus ADS-B':
+      return {
+        value: 0,
+        factoryBaseline: true,
+        note: 'Factory-equipped avionics plus the ADS-B In/Out upgrade required by the mandate. On a 2007 Cirrus that factory package is Avidyne Entegra, dual Garmin GNS 430W, and S-TEC 55X. Factory equipment is the baseline. The ADS-B upgrade is one compliance item, not a glass-panel retrofit and not two upgrades.',
+      }
+    case 'Factory Cirrus Perspective plus ADS-B':
+      return {
+        value: 0,
+        factoryBaseline: true,
+        note: 'Factory Cirrus Perspective by Garmin plus the ADS-B In/Out upgrade required by the mandate. Perspective was a $48,000 factory upgrade starting May 2008 and standard by July 2009; 2010-2016 factory panels are Perspective. Factory Perspective is the baseline, not a retrofit premium. The ADS-B upgrade is one compliance item.',
+      }
     case 'Single glass upgrade (Aspen / G5 / GI 275)':
       return { value: 16000, note: 'One glass PFD (Aspen Evolution, Garmin G5 or GI 275) replacing the primary instruments.' }
     case 'Modern Garmin suite (GTN + glass + GFC autopilot)':

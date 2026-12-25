@@ -97,6 +97,9 @@
     - option "Select a panel type…" [selected]
     - option "Steam / round-gauge (basic)"
     - option "Basic IFR — WAAS GPS + ADS-B"
+    - option "Avidyne Entegra — 2003–2007 factory; 2008 if still Entegra"
+    - option "Factory avionics plus ADS-B — 2007 Entegra, dual GNS 430W, S-TEC 55X"
+    - option "Factory Cirrus Perspective plus ADS-B — 2008 option, 2009–2016 standard"
     - option /Single glass upgrade — Aspen \/ G5 \/ GI \d+/
     - option "Modern Garmin suite — GTN + glass + GFC autopilot"
     - option "Full glass + autopilot — latest Garmin suite"
