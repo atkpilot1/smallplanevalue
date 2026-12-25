@@ -49,6 +49,7 @@ Deterministic valuation dollars are pinned to the mocked AI baseline (`$320,000`
 - [x] Valuation wait screen shows a large AirLogbooks name and airlogbooks.com link
 - [x] Parse listing auto-fills identity (make / model / year)
 - [x] Parse listing also fills TTAF, SMOH, and checks G1000
+- [x] Pasted listing text fills LAST ANNUAL month and year from phrases such as Annual: June 2026
 - [x] Parse listing failure alerts the user
 - [x] Missing SMOH is treated as fresh: +$23k vs AI baseline, “Engine time premium”
 - [x] Mid-time SMOH (1000 / 2000 TBO) leaves the AI baseline unchanged

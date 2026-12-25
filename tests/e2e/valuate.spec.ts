@@ -146,6 +146,29 @@ test('parse listing auto-fills identity, times, and G1000', async ({ page }) => 
   await expect(form.getByRole('checkbox', { name: 'G1000', exact: true })).toBeChecked()
 })
 
+test('pasted listing fills last annual month and year', async ({ page }) => {
+  await openTab(page, 'val')
+  const form = pane(page, 'val')
+  await field(form, 'Paste a listing').fill(
+    [
+      '2007 CIRRUS SR22-G3 TURBO',
+      'Registration: N423SR',
+      'Total Airframe Time: 2,656.9 hours',
+      'Approximately 300 flight hours SMOH',
+      'Annual inspection completed June 2026',
+      'Inspection Status Annual: June 2026',
+    ].join('\n'),
+  )
+  await form.getByRole('button', { name: 'Auto-fill from listing' }).click()
+  await expect(field(form, 'Make')).toHaveValue('CIRRUS')
+  await expect(field(form, 'Model')).toHaveValue('SR22-G3 TURBO')
+  await expect(field(form, 'Year')).toHaveValue('2007')
+  await expect(field(form, /total time/i)).toHaveValue('2656.9')
+  await expect(field(form, 'Engine SMOH (hrs)')).toHaveValue('300')
+  await expect(form.locator('#v-annual-month')).toHaveValue('06')
+  await expect(form.locator('#v-annual-year')).toHaveValue('2026')
+})
+
 test('parse listing failure alerts the user', async ({ page, consoleGuard }) => {
   consoleGuard.allow(400, 500, /Parse failed/)
   failAnthropic('listing')
