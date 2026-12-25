@@ -22,7 +22,7 @@
     <button class="submit-btn accent-btn" id="v-btn" :disabled="loading" @click="doValuation">
       <i class="ti ti-calculator"></i> Get honest valuation
     </button>
-    <Spinner id="v-spin" :on="loading" fly message="Searching live listings & recent sales..." :tip-html="partnerTip" />
+    <Spinner id="v-spin" :on="loading" fly message="Searching live listings & recent sales..." :partner="activePartner" />
     <div id="v-result" data-testid="valuation-result">
       <ValuationResult
         :v="result"
@@ -39,7 +39,7 @@
 
 <script setup lang="ts">
 import type { ValuationResult } from '~/types/app'
-import { TRUSTED_PARTNERS, partnerTipHtml } from '~/data/partners'
+import { TRUSTED_PARTNERS, type TrustedPartner } from '~/data/partners'
 import { getOrCreateClientId, getValuationEmail } from '~/composables/useClientId'
 import { trackEvent } from '~/composables/useAnalytics'
 
@@ -73,7 +73,7 @@ const submittedMake = ref('')
 const submittedModel = ref('')
 const submittedYear = ref('')
 const submittedAsk = ref(0)
-const partnerTip = ref('')
+const activePartner = ref<TrustedPartner | null>(null)
 let partnerTimer: ReturnType<typeof setInterval> | null = null
 let partnerIndex = 0
 
@@ -81,11 +81,11 @@ function startPartnerTipRotation() {
   stopPartnerTipRotation()
   if (!TRUSTED_PARTNERS.length) return
   partnerIndex = 0
-  partnerTip.value = partnerTipHtml(TRUSTED_PARTNERS[partnerIndex])
+  activePartner.value = TRUSTED_PARTNERS[partnerIndex]
   if (TRUSTED_PARTNERS.length < 2) return
   partnerTimer = setInterval(() => {
     partnerIndex = (partnerIndex + 1) % TRUSTED_PARTNERS.length
-    partnerTip.value = partnerTipHtml(TRUSTED_PARTNERS[partnerIndex])
+    activePartner.value = TRUSTED_PARTNERS[partnerIndex]
   }, 4000)
 }
 

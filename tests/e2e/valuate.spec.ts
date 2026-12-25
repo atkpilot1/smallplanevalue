@@ -1,5 +1,5 @@
 import { test, expect } from './fixtures'
-import { failAnthropic, getAnthropicValuateHits } from './anthropic'
+import { delayAnthropicValuate, failAnthropic, getAnthropicValuateHits } from './anthropic'
 import {
   accountDialog,
   fetchOtp,
@@ -100,6 +100,37 @@ test.describe('signed in', () => {
     await openApp(page)
     await expect(manageAccountButton(page)).toBeVisible({ timeout: 15_000 })
   })
+
+test('valuation wait screen shows a large AirLogbooks name and airlogbooks.com link', async ({ page }) => {
+  delayAnthropicValuate(8_000)
+  await fillMidtimeValuation(page)
+  await pane(page, 'val').getByRole('button', { name: 'Get honest valuation' }).click()
+
+  const tip = page.locator('#v-partner-tip')
+  await expect(tip).toBeVisible()
+  await expect(tip).toContainText('Did you know? Digitized logbooks often make aircraft easier to sell')
+  const nameLink = tip.getByRole('link', { name: 'AirLogbooks', exact: true })
+  const siteLink = tip.getByRole('link', { name: 'airlogbooks.com', exact: true })
+  await expect(nameLink).toBeVisible()
+  await expect(siteLink).toBeVisible()
+  await expect(nameLink).toHaveAttribute('href', /https:\/\/airlogbooks\.com\/?\?/)
+  await expect(siteLink).toHaveAttribute('href', /https:\/\/airlogbooks\.com\/?\?/)
+
+  const desktopName = await nameLink.evaluate((el) => parseFloat(getComputedStyle(el).fontSize))
+  const desktopUrl = await siteLink.evaluate((el) => parseFloat(getComputedStyle(el).fontSize))
+  expect(desktopName).toBeGreaterThanOrEqual(32)
+  expect(desktopUrl).toBeGreaterThanOrEqual(18)
+
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect(nameLink).toBeVisible()
+  await expect(siteLink).toBeVisible()
+  const mobileName = await nameLink.evaluate((el) => parseFloat(getComputedStyle(el).fontSize))
+  const mobileUrl = await siteLink.evaluate((el) => parseFloat(getComputedStyle(el).fontSize))
+  expect(mobileName).toBeGreaterThanOrEqual(28)
+  expect(mobileUrl).toBeGreaterThanOrEqual(18)
+
+  await expect(valuationResult(page)).toContainText('AIRCRAFT VALUATION', { timeout: 20_000 })
+})
 
 test('parse listing auto-fills identity, times, and G1000', async ({ page }) => {
   await openTab(page, 'val')

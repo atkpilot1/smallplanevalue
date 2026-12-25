@@ -118,14 +118,20 @@ export type AnthropicFail =
 
 let anthropicFail: AnthropicFail | undefined
 let anthropicValuateHits = 0
+let anthropicValuateDelayMs = 0
 
 export function failAnthropic(kind?: AnthropicFail) {
   anthropicFail = kind
 }
 
+export function delayAnthropicValuate(ms: number) {
+  anthropicValuateDelayMs = ms
+}
+
 export function resetAnthropicMock() {
   failAnthropic(undefined)
   anthropicValuateHits = 0
+  anthropicValuateDelayMs = 0
 }
 
 export function getAnthropicValuateHits() {
@@ -148,7 +154,12 @@ export async function mockAnthropic(backendMocks: BackendMocks) {
   resetAnthropicMock()
   await backendMocks.route('https://api.anthropic.com/**', async (route, request) => {
     const prompt = promptText(request.postDataJSON())
-    if (prompt.includes('expert aircraft appraiser')) anthropicValuateHits += 1
+    if (prompt.includes('expert aircraft appraiser')) {
+      anthropicValuateHits += 1
+      if (anthropicValuateDelayMs > 0) {
+        await new Promise((resolve) => setTimeout(resolve, anthropicValuateDelayMs))
+      }
+    }
 
     if (shouldFail(prompt)) {
       // 400 is not retried by the AI SDK. A mocked 500 triggers three
