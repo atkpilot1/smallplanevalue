@@ -6,7 +6,7 @@
         <p class="home-consult-kicker">{{ CONSULTATION_TITLE }}</p>
         <p class="home-consult-copy">
           {{ CONSULTATION_PRICE_LABEL }} · {{ CONSULTATION_DURATION_LABEL }}.
-          Talk through the aircraft with John Wallace after you buy.
+          The 20-minute review is before you buy.
         </p>
         <a class="btn-primary home-consult-cta" href="/consultation">Book the consultation</a>
       </aside>

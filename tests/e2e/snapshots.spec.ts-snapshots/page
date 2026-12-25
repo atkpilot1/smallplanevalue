@@ -17,7 +17,7 @@
   - button "Sign In"
 - complementary "Personal consultation with John Wallace":
   - paragraph: Personal consultation with John Wallace
-  - paragraph: /\$\d+\.\d+ · \d+-minute review\. Talk through the aircraft with John Wallace after you buy\./
+  - paragraph: /\$\d+\.\d+ · \d+-minute review\. The \d+-minute review is before you buy\./
   - link "Book the consultation":
     - /url: /consultation
 - complementary "Market data announcement":

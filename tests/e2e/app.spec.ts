@@ -15,6 +15,8 @@ test('homepage states the consultation and valuation prices before a visitor sta
   await expect(page.locator('.home-consult')).toContainText('Personal consultation with John Wallace')
   await expect(page.locator('.home-consult')).toContainText('$99.00')
   await expect(page.locator('.home-consult')).toContainText('20-minute review')
+  await expect(page.locator('.home-consult')).toContainText('The 20-minute review is before you buy.')
+  await expect(page.locator('.home-consult')).not.toContainText('after you buy')
   await expect(page.getByRole('link', { name: /Get a free valuation/i })).toHaveCount(0)
   await expect(page.locator('.hero-stats')).not.toContainText('100%')
   await expect(page.locator('.hero-stats')).not.toContainText('Free to use')
