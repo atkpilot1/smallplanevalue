@@ -60,6 +60,10 @@ Deterministic valuation dollars are pinned to the mocked AI baseline (`$320,000`
 - [x] Major documented damage applies a −12% records adjustment
 - [x] Twin engines with mid-time L/R SMOH leave the AI baseline unchanged
 - [x] IO-550 conversion on a pre-1996 Bonanza adds the time-weighted STC premium
+- [x] Factory Cirrus SR22 IO-550-N and SR22T TSIO-550-K are standard equipment, not a conversion
+- [x] Factory SR22TN Tornado Alley does not add a second turbo-normalized premium
+- [x] Factory 1998 Bonanza IO-550 without conversion evidence stays on the baseline
+- [x] Cirrus IO-550 conversion still adds the STC premium when conversion evidence is present
 - [x] Equipped F33A below the market floor is lifted to $330k / $345k / $310k
 - [x] Cirrus make/model reveals the generation selector (auto G6 for 2018)
 - [x] Asking price renders the listing-vs-market narrative
