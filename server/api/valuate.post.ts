@@ -130,6 +130,31 @@ function isEquippedF33A(d: {
 
 type Io550ConversionKind = 'stc' | 'turbo_norm'
 
+function isCirrusSr22Family(make: string, model: string): boolean {
+  const m = (make + ' ' + model).toLowerCase()
+  if (/sf50|vision\s*jet/.test(m)) return false
+  if (/\bsr20\b/.test(m) && !/sr22/.test(m)) return false
+  return /sr22/.test(m)
+}
+
+function hasIo550Family(text: string): boolean {
+  return /(?:t)?io[\s-]?550/.test(text)
+}
+
+function hasAftermarketIo550Evidence(d: {
+  notes?: string
+  engineInfo?: string
+  engineConversion?: string
+}): boolean {
+  const conv = (d.engineConversion || '').trim().toLowerCase()
+  const blob = [d.engineConversion, d.notes, d.engineInfo].join(' ').toLowerCase()
+  if (/conversion|\bstc\b|\bram\b|deshannon|d'?shannon|black\s*gold|skyway|field\s*oh/.test(blob)) {
+    return true
+  }
+  // A filled conversion field counts, unless it only names the factory Cirrus turbo system.
+  return !!conv && !/turbo\s*norm|tornado\s*alley|turbonormal/.test(conv)
+}
+
 function detectIo550Conversion(d: {
   year?: string
   make: string
@@ -140,7 +165,7 @@ function detectIo550Conversion(d: {
   engineConversion?: string
 }): Io550ConversionKind | null {
   const blob = [d.engineConversion, d.notes, d.engineInfo, d.engineModel].join(' ').toLowerCase()
-  if (!/io[\s-]?550|o[\s-]?550/.test(blob)) return null
+  if (!hasIo550Family(blob) && !/o[\s-]?550/.test(blob)) return null
 
   const turbo = /turbo\s*norm|tornado\s*alley|turbonormal/i.test(blob)
   const stcSignals =
@@ -153,8 +178,12 @@ function detectIo550Conversion(d: {
     /io[\s-]?550/.test((d.engineModel || '').toLowerCase()) && !stcSignals && !turbo && bonanza && year >= 1996
 
   if (factoryIo550) return null
+
+  // Factory SR22 IO-550-N, SR22T TSIO-550-K, and SR22TN Tornado Alley are standard equipment.
+  if (isCirrusSr22Family(d.make, d.model) && !hasAftermarketIo550Evidence(d)) return null
+
   if (turbo) return 'turbo_norm'
-  if (stcSignals || /io[\s-]?550/.test(blob)) return 'stc'
+  if (stcSignals) return 'stc'
   return null
 }
 

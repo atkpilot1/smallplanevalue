@@ -272,6 +272,92 @@ test('IO-550 conversion on a pre-1996 Bonanza adds the STC premium', async ({ pa
   await expect(valuationResult(page)).toContainText('+$27,000')
 })
 
+test('factory Cirrus SR22 IO-550-N is standard equipment, not a conversion', async ({ page }) => {
+  await lookupN(page, '22G3')
+  await expect(lookupResult(page)).toContainText('SR22')
+  await lookupResult(page).getByRole('button', { name: 'Get valuation' }).click()
+  await expect(field(pane(page, 'val'), 'Engine')).toHaveValue(/IO-550-N/)
+  await expect(page.getByTestId('engine-tbo-note')).toContainText(/IO-550|TBO/i, { timeout: 10_000 })
+  await field(pane(page, 'val'), 'Engine SMOH (hrs)').fill('1100')
+  await submitValuation(page)
+  await expectValuationDollars(
+    page,
+    AI_BASELINE.fairMarketValue,
+    AI_BASELINE.sellerAsk,
+    AI_BASELINE.buyerTarget,
+  )
+  await expect(valuationResult(page)).not.toContainText('IO-550 conversion')
+})
+
+test('factory Cirrus SR22T TSIO-550-K is standard equipment, not a conversion', async ({ page }) => {
+  await lookupN(page, '22T')
+  await expect(lookupResult(page)).toContainText('SR22T')
+  await lookupResult(page).getByRole('button', { name: 'Get valuation' }).click()
+  await expect(field(pane(page, 'val'), 'Engine')).toHaveValue(/TSIO-550-K/)
+  await expect(page.getByTestId('engine-tbo-note')).toContainText(/TSIO-550|TBO/i, { timeout: 10_000 })
+  await field(pane(page, 'val'), 'Engine SMOH (hrs)').fill('900')
+  await submitValuation(page)
+  await expectValuationDollars(
+    page,
+    AI_BASELINE.fairMarketValue,
+    AI_BASELINE.sellerAsk,
+    AI_BASELINE.buyerTarget,
+  )
+  await expect(valuationResult(page)).not.toContainText('IO-550 conversion')
+})
+
+test('factory SR22TN Tornado Alley does not add a turbo-normalized premium', async ({ page }) => {
+  await fillValuation(page, {
+    make: 'Cirrus',
+    model: 'SR22TN',
+    year: '2007',
+    smoh: '1000',
+    notes: 'Continental IO-550-N Tornado Alley Turbo-Normalized',
+  })
+  await submitValuation(page)
+  await expectValuationDollars(
+    page,
+    AI_BASELINE.fairMarketValue,
+    AI_BASELINE.sellerAsk,
+    AI_BASELINE.buyerTarget,
+  )
+  await expect(valuationResult(page)).not.toContainText('Turbonormalized IO-550')
+  await expect(valuationResult(page)).not.toContainText('IO-550 conversion')
+})
+
+test('factory 1998 Bonanza IO-550 without conversion evidence stays on the baseline', async ({ page }) => {
+  await fillValuation(page, {
+    make: 'Beech',
+    model: 'A36',
+    year: '1998',
+    smoh: '1000',
+    notes: 'Continental IO-550-B',
+  })
+  await submitValuation(page)
+  await expectValuationDollars(
+    page,
+    AI_BASELINE.fairMarketValue,
+    AI_BASELINE.sellerAsk,
+    AI_BASELINE.buyerTarget,
+  )
+  await expect(valuationResult(page)).not.toContainText('IO-550 conversion')
+})
+
+test('Cirrus IO-550 conversion still adds the STC premium when conversion evidence is present', async ({ page }) => {
+  await fillValuation(page, {
+    make: 'Cirrus',
+    model: 'SR22',
+    year: '2008',
+    smoh: '1000',
+    conversion: 'IO-550 conversion',
+  })
+  await expect(page.getByTestId('engine-tbo-note')).toContainText(/IO-550|TBO/i, { timeout: 10_000 })
+  await submitValuation(page)
+  await expectValuationDollars(page, 322_000, 347_000, 307_000)
+  await expect(valuationResult(page)).toContainText('IO-550 conversion')
+  await expect(valuationResult(page)).toContainText('+$27,000')
+})
+
 test('1962 Beech H-18 N62CJ below the market floor is lifted to about $325,000', async ({ page }) => {
   await fillValuation(page, {
     make: 'Beech',
