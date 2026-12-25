@@ -6,7 +6,7 @@ function siteShareUrlFromOrigin(origin: string) {
 
 export function shareBlurbText(origin?: string) {
   const site = siteShareUrlFromOrigin(origin || (import.meta.client ? window.location.origin : 'https://smallplanevalue.com'))
-  return 'Free GA aircraft valuations at ' + site + ' — honest asking ranges and fair-market estimates, no fabricated sale prices. Paste a listing or enter your aircraft. Looking for feedback from pilots — especially BeechTalk and type-club folks. Try it and tell us what we got right or wrong.'
+  return 'GA aircraft valuations at ' + site + ' — 3 free valuations per account, then $54.99 for one valuation or $129.99 for 3 valuations. Personal consultation with John Wallace: $99.00, including a 20-minute review. Honest asking ranges and fair-market estimates, no fabricated sale prices. Paste a listing or enter your aircraft. Looking for feedback from pilots — especially BeechTalk and type-club folks. Try it and tell us what we got right or wrong.'
 }
 
 export function useShare() {

@@ -31,6 +31,7 @@ export default defineNuxtConfig({
     stripeWebhookSecret: process.env.STRIPE_WEBHOOK_SECRET,
     stripePriceSingle: process.env.STRIPE_PRICE_SINGLE,
     stripePricePack: process.env.STRIPE_PRICE_PACK,
+    stripePriceConsultation: process.env.STRIPE_PRICE_CONSULTATION,
     public: {
       supabaseUrl: process.env.SUPABASE_URL || 'http://127.0.0.1:54321',
       supabaseAnonKey:

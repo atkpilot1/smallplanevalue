@@ -5,7 +5,7 @@ import { useToast } from '~/composables/useToast'
 
 export type AuthDialog = 'login' | 'account' | 'paywall' | null
 export type AuthStep = 'email' | 'code'
-export type CheckoutSku = 'single' | 'pack'
+export type CheckoutSku = 'single' | 'pack' | 'consultation'
 export type AccessRole = 'owner' | 'beta'
 
 function isEmail(value: string) {
@@ -214,7 +214,11 @@ export function useAuth() {
     const accessToken = await getAccessToken()
     if (!accessToken) return false
     try {
-      const result = await apiPost<{ paid?: boolean }>('/api/stripe/confirm', { session_id: sessionId }, { accessToken })
+      const result = await apiPost<{ paid?: boolean; consultation?: boolean }>(
+        '/api/stripe/confirm',
+        { session_id: sessionId },
+        { accessToken },
+      )
       await refreshCredits()
       return result.paid === true
     } catch {
@@ -225,12 +229,18 @@ export function useAuth() {
 
   function handleCheckoutReturn(params: URLSearchParams) {
     const { toast } = useToast()
+    const consultation = params.get('consult') === '1' || (import.meta.client && location.pathname.startsWith('/consultation'))
     if (params.get('paid') === '0') {
-      toast('Checkout canceled. Your form is still here.')
+      toast(consultation ? 'Checkout canceled.' : 'Checkout canceled. Your form is still here.')
       return
     }
     if (params.get('paid') !== '1') return
-    toast('Credits added. Click Get honest valuation to continue.', { variant: 'success' })
+    toast(
+      consultation
+        ? 'Consultation paid. John Wallace will follow up to schedule the 20-minute review.'
+        : 'Credits added. Click Get honest valuation to continue.',
+      { variant: 'success' },
+    )
     const sessionId = params.get('session_id')
     if (sessionId) void confirmCheckout(sessionId)
   }
