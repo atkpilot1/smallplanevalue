@@ -133,6 +133,13 @@ Deterministic valuation dollars are pinned to the mocked AI baseline (`$320,000`
 - [x] Post-valuation “too low / about right / too high” writes feedback
 - [x] Feedback POST returns 200
 
+## Before You Buy
+
+- [x] Public `/before-you-buy` page states the $99 review, coverage, 48-hour delivery, and limits
+- [x] Footer links to the page; homepage hero and nav do not
+- [x] Request form requires a listing link or paste plus a contact email
+- [x] Successful request stores in `purchase_review_requests` and does not open checkout
+
 ## Share
 
 - [x] Copy-for-BeechTalk sets the copied confirmation

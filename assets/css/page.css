@@ -1185,3 +1185,52 @@ nav { padding: 0 1.5rem; }
 .market-article, .market-list { padding-left: 1.5rem; padding-right: 1.5rem; }
 .market-cta { padding: 22px 18px 24px; }
 }
+
+/* ── before you buy ──────────────────────────────────── */
+.review-lead {
+margin: 1rem 0 0;
+max-width: 40rem;
+font-size: 18px;
+line-height: 1.55;
+color: rgba(247,245,240,0.88);
+}
+.review-byline {
+margin: 0.75rem 0 0;
+max-width: 40rem;
+font-size: 16px;
+line-height: 1.5;
+color: rgba(247,245,240,0.72);
+}
+.review-covers {
+margin: 0 0 1rem;
+padding-left: 1.2rem;
+font-size: 17px;
+line-height: 1.7;
+color: rgba(11,37,69,0.84);
+}
+.review-covers li + li { margin-top: 0.35rem; }
+.review-request { scroll-margin-top: 80px; }
+.review-form {
+margin-top: 1.25rem;
+background: var(--card-bg);
+border: 1px solid var(--card-border);
+border-radius: var(--radius-lg);
+padding: 24px;
+}
+.review-form .form-group { margin-bottom: 14px; }
+.review-form .form-group label { color: #56677a; }
+.review-form .form-group input,
+.review-form .form-group textarea { font-size: 16px; }
+.review-form .form-group textarea { min-height: 96px; }
+.review-form-pay {
+font-size: 14px;
+line-height: 1.55;
+color: #56677a;
+margin: 0.25rem 0 1rem;
+}
+.review-submit { width: 100%; justify-content: center; }
+.review-form-error { color: var(--danger); font-size: 14px; margin: 0.85rem 0 0; }
+.review-form-done { font-size: 17px; font-weight: 500; line-height: 1.55; margin: 0; }
+@media (max-width: 768px) {
+.review-form { padding: 20px 16px; }
+}
