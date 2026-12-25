@@ -55,6 +55,10 @@ Deterministic valuation dollars are pinned to the mocked AI baseline (`$320,000`
 - [x] Out of annual deducts a flat $50k
 - [x] Avionics panel package (no itemized boxes) adds the package dollars
 - [x] Itemized avionics skips the panel-package dollar add
+- [x] Avionics panel dropdown lists Avidyne Entegra (2003–2007 factory), Factory avionics plus ADS-B (2007 Entegra, dual GNS 430W, S-TEC 55X), and Factory Cirrus Perspective plus ADS-B (2008 option, 2009–2016 standard)
+- [x] Factory avionics plus ADS-B stays on the factory baseline (no package dollars, no above-average premium)
+- [x] Factory Cirrus Perspective plus ADS-B stays on the factory baseline
+- [x] Avidyne Entegra stays on the factory baseline
 - [x] Missing / incomplete logbooks apply a −18% records adjustment
 - [x] Complete-since-new + clean damage apply a +7% records premium
 - [x] Major documented damage applies a −12% records adjustment
