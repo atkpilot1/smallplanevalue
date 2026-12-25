@@ -62,6 +62,8 @@ Deterministic valuation dollars are pinned to the mocked AI baseline (`$320,000`
 - [x] Equipped F33A below the market floor is lifted to $330k / $345k / $310k
 - [x] Cirrus make/model reveals the generation selector (auto G6 for 2018)
 - [x] Asking price renders the listing-vs-market narrative
+- [x] Finished valuation card offers **Download PDF**; the file contains the FMV, range, analysis, and tips just shown, and does not consume another valuation
+- [x] Anonymous `POST /api/valuation-pdf` is 401
 - [x] Empty make/model alerts the user
 - [x] Anthropic 500 surfaces a valuation failure in the UI
 - [x] Successful valuation writes `spv_client_id` and a `usage_events` row with `user_id`
@@ -150,7 +152,7 @@ Lock the current HTML UI so a Nuxt rewrite can match it pixel-for-pixel and in t
 - [x] Empty tool panes (all six) + pane ARIA; valuation avionics-open ARIA
 - [x] Valuation pane twin-engine and Cirrus-generation variants
 - [x] Lookup success and not-found result cards
-- [x] Engine-life bar + valuation result (with listing ask)
+- [x] Engine-life bar + valuation result (with listing ask and Download PDF)
 - [x] Comps result card
 - [x] Checklist first section + full checklist ARIA
 - [x] Sold thank-you / recent list + feedback thank-you

@@ -199,6 +199,7 @@ transition: background .15s, transform .1s;
 text-decoration: none;
 }
 .btn-primary:hover { background: var(--accent-light); transform: translateY(-1px); }
+.btn-primary:disabled { opacity: .55; cursor: not-allowed; transform: none; }
 .btn-ghost {
 background: none; color: var(--white);
 border: 1px solid rgba(255,255,255,0.25);
@@ -687,6 +688,8 @@ margin-top: 1.5rem;
 }
 .result-main-val { font-family: var(--display); font-size: 52px; letter-spacing: .02em; color: var(--sky); line-height: 1; }
 .result-range { font-size: 14px; color: var(--muted); margin-top: 4px; }
+.val-pdf-btn { margin-top: 1rem; }
+.val-pdf-error { color: var(--danger); font-size: 13px; margin-top: 8px; }
 .metric-row { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; margin: 1.25rem 0; }
 .metric { background: var(--offwhite); border-radius: var(--radius); padding: 12px; text-align: center; }
 .metric-val { font-size: 16px; font-weight: 500; color: var(--sky); }
