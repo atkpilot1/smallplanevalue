@@ -47,6 +47,26 @@ export const listingFixture = {
   cosmetics: 'average',
   avionics: ['Garmin G1000'],
   notes: 'No damage history',
+  annualMonth: null,
+  annualYear: null,
+}
+
+export const cirrusListingFixture = {
+  make: 'CIRRUS',
+  model: 'SR22-G3 TURBO',
+  year: 2007,
+  ttaf: 2656.9,
+  engines: 1,
+  smoh: 300,
+  smohR: null,
+  propHrs: null,
+  propHrsR: null,
+  condition: 'Used',
+  cosmetics: 'Average',
+  avionics: ['IFR'],
+  notes: 'Annual inspection completed June 2026',
+  annualMonth: null,
+  annualYear: null,
 }
 
 export const saleFixture = {
@@ -174,7 +194,9 @@ export async function mockAnthropic(backendMocks: BackendMocks) {
     }
 
     let payload: unknown = {}
-    if (prompt.includes('Parse this aircraft listing')) payload = listingFixture
+    if (prompt.includes('Parse this aircraft listing')) {
+      payload = /N423SR|SR22-G3 TURBO/i.test(prompt) ? cirrusListingFixture : listingFixture
+    }
     else if (prompt.includes('Parse this aircraft sale')) payload = saleFixture
     else if (prompt.includes('expert aircraft appraiser')) payload = valuationFixture
     else if (prompt.includes('aircraft market analyst')) payload = compsFixture
