@@ -13,7 +13,7 @@ type StoredSession = {
   payment_status: string
   status: string
   mode: string
-  metadata: { user_id: string; credits: string }
+  metadata: { user_id: string; credits: string; sku: string }
   client_reference_id: string
 }
 
@@ -39,6 +39,7 @@ export function checkoutCompletedPayload(opts: {
   sessionId: string
   userId: string
   credits: number
+  sku?: string
   paymentStatus?: string
 }) {
   return JSON.stringify({
@@ -54,6 +55,7 @@ export function checkoutCompletedPayload(opts: {
         metadata: {
           user_id: opts.userId,
           credits: String(opts.credits),
+          sku: opts.sku ?? (opts.credits === 3 ? 'pack' : 'single'),
         },
       },
     },
@@ -72,6 +74,7 @@ export async function mockStripe(backendMocks: BackendMocks) {
       const params = new URLSearchParams(request.postData() || '')
       const userId = params.get('metadata[user_id]') || params.get('client_reference_id') || ''
       const credits = params.get('metadata[credits]') || '1'
+      const sku = params.get('metadata[sku]') || 'single'
       const id = `cs_test_${crypto.randomUUID()}`
       const session: StoredSession = {
         id,
@@ -80,7 +83,7 @@ export async function mockStripe(backendMocks: BackendMocks) {
         payment_status: 'unpaid',
         status: 'open',
         mode: 'payment',
-        metadata: { user_id: userId, credits },
+        metadata: { user_id: userId, credits, sku },
         client_reference_id: userId,
       }
       sessions.set(id, session)

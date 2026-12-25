@@ -12,6 +12,10 @@
         href="/market-intelligence"
         :aria-current="onMarket ? 'page' : undefined"
       >Market Intelligence</a>
+      <a
+        href="/consultation"
+        :aria-current="onConsult ? 'page' : undefined"
+      >Consultation</a>
       <a :href="valuationHref">Get a valuation</a>
     </div>
     <div class="nav-actions">
@@ -27,7 +31,7 @@
 
 <script setup lang="ts">
 const { user, accessRole, openLogin, openAccount } = useAuth()
-const { sectionHref, logoHref, valuationHref, onMarket, goToTools } = useSiteNav()
+const { sectionHref, logoHref, valuationHref, onMarket, onConsult, goToTools } = useSiteNav()
 
 const accountLabel = computed(() => {
   if (user.value) return 'Manage Account'
