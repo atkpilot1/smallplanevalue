@@ -16,10 +16,31 @@
       </button>
       <h2 id="login-title">Sign in</h2>
       <p id="login-lead" class="auth-dialog-lead">
-        Enter your email and we’ll send a 6-digit code. No password needed.
+        {{ mode === 'access'
+          ? 'Enter the owner code or the beta code. This browser stays signed in for 30 days.'
+          : 'Enter your email and we’ll send a 6-digit code. No password needed.' }}
       </p>
 
-      <form v-if="step === 'email'" class="auth-form" @submit.prevent="onSend">
+      <form v-if="mode === 'access'" class="auth-form" novalidate @submit.prevent="onAccess">
+        <div class="form-group">
+          <label for="auth-access-code">Access code</label>
+          <input
+            id="auth-access-code"
+            ref="accessInput"
+            v-model="accessCode"
+            type="text"
+            autocomplete="off"
+            spellcheck="false"
+            placeholder="Enter code"
+          />
+        </div>
+        <button class="n-lookup-btn auth-submit" type="submit" :disabled="verifying">
+          {{ verifying ? 'Checking…' : 'Continue' }}
+        </button>
+        <button type="button" class="auth-back" @click="mode = 'email'">Use email instead</button>
+      </form>
+
+      <form v-else-if="step === 'email'" class="auth-form" novalidate @submit.prevent="onSend">
         <div class="form-group">
           <label for="auth-email">Email</label>
           <input
@@ -34,9 +55,12 @@
         <button class="n-lookup-btn auth-submit" type="submit" :disabled="sending">
           {{ sending ? 'Sending…' : 'Send code' }}
         </button>
+        <button type="button" class="auth-back" @click="mode = 'access'">
+          Use an access code.
+        </button>
       </form>
 
-      <form v-else class="auth-form" @submit.prevent="onVerify">
+      <form v-else class="auth-form" novalidate @submit.prevent="onVerify">
         <p class="auth-sent">Code sent to {{ otpEmail }}</p>
         <div class="form-group">
           <label for="auth-code">Verification code</label>
@@ -74,23 +98,37 @@ const {
   sendCode,
   verifyCode,
   backToEmail,
+  redeemAccessCode,
 } = useAuth()
 
 const email = ref('')
 const code = ref('')
+const accessCode = ref('')
+const mode = ref<'email' | 'access'>('email')
 const emailInput = ref<HTMLInputElement | null>(null)
 const codeInput = ref<HTMLInputElement | null>(null)
+const accessInput = ref<HTMLInputElement | null>(null)
 
 watch(dialog, async (open) => {
   if (open !== 'login') return
   email.value = ''
   code.value = ''
+  accessCode.value = ''
+  mode.value = 'email'
   await nextTick()
   emailInput.value?.focus()
 })
 
+watch(mode, async (next) => {
+  if (dialog.value !== 'login') return
+  error.value = ''
+  await nextTick()
+  if (next === 'access') accessInput.value?.focus()
+  else emailInput.value?.focus()
+})
+
 watch(step, async (s) => {
-  if (s !== 'code') return
+  if (s !== 'code' || mode.value !== 'email') return
   code.value = ''
   await nextTick()
   codeInput.value?.focus()
@@ -109,6 +147,10 @@ async function onSend() {
 
 async function onVerify() {
   await verifyCode(code.value)
+}
+
+async function onAccess() {
+  await redeemAccessCode(accessCode.value)
 }
 
 function onBack() {

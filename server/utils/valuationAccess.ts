@@ -50,8 +50,13 @@ export async function refundValuation(userId: string): Promise<CreditStatus> {
   )
 }
 
-/** Claim a slot atomically, run work, refund if the work throws. */
-export async function withValuationCredit<T>(userId: string, work: () => Promise<T>): Promise<T> {
+/** Claim a slot atomically, run work, refund if the work throws. Access codes are not charged. */
+export async function withValuationCredit<T>(
+  userId: string,
+  work: () => Promise<T>,
+  options?: { unlimited?: boolean },
+): Promise<T> {
+  if (options?.unlimited) return await work()
   await consumeValuation(userId)
   try {
     return await work()
