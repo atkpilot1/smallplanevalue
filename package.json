@@ -10,6 +10,7 @@
     "preview": "nuxt preview",
     "postinstall": "nuxt prepare",
     "start:e2e": "node --env-file=.env.test .output/server/index.mjs",
+    "test:unit": "tsx --test tests/unit/*.test.ts",
     "test:e2e": "playwright test",
     "test:e2e:snapshots": "playwright test --grep @snapshot",
     "test:e2e:update-snapshots": "playwright test --grep @snapshot --update-snapshots",
@@ -43,6 +44,7 @@
     "@playwright-backend-mocks/proxy": "^0.1.7",
     "@playwright/test": "1.62.1",
     "smol-toml": "^1.8.0",
-    "supabase": "^2.115.0"
+    "supabase": "^2.115.0",
+    "tsx": "^4.23.16"
   }
 }
