@@ -7,9 +7,9 @@ import {
   listingSearchText,
 } from '../../server/data/cirrusComparables.ts'
 
-const AVIDYNE_G3_TURBO_IDS = ['2455170', '2455614']
-const PERSPECTIVE_IDS = ['2451709', '2453841', '2455794', '2455865']
-const UNLABELED_G3_TURBO_ID = '2450459'
+const AVIDYNE_G3_TURBO_IDS = ['2430339', '258784469']
+const PERSPECTIVE_IDS = ['2451122', '2457564', '2458849', '260864585']
+const UNLABELED_G3_TURBO_ID = '2462101'
 
 describe('classifyCirrusPanel', () => {
   it('reads Avidyne Entegra from listing text', () => {
@@ -142,8 +142,8 @@ describe('findComparables Cirrus G3 panel split', () => {
       limit: 6,
     })
     const byId = Object.fromEntries(comps.map((c) => [c.listingId, c.askingPrice]))
-    if (byId['2455170'] != null) assert.equal(byId['2455170'], 459900)
-    if (byId['2455614'] != null) assert.equal(byId['2455614'], 349900)
+    if (byId['2430339'] != null) assert.equal(byId['2430339'], 295000)
+    if (byId['258784469'] != null) assert.equal(byId['258784469'], 319900)
   })
 
   it('still returns Cessna 172 comps without a Cirrus panel split', () => {
