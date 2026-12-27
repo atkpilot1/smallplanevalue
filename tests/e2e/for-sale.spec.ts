@@ -55,11 +55,26 @@ test('valuation form shows how many similar aircraft are for sale', async ({ pag
   await expect(note).toContainText('Cessna 172 are for sale')
   await expect(note).not.toContainText(/Trade-A-Plane|Controller|Barnstormers/i)
   await expect(note).toContainText('145 list an asking price')
+  await expect(note).toContainText('Data updated weekly')
+  await expect(note).not.toContainText(/Catalog as of|June 8, 2026/i)
   await field(form, 'Year').fill('2004')
   await expect(note).toContainText('1 is listed as 2004')
 })
 
-test('valuation for-sale note keeps the count and catalog date without naming a source', async ({ page }) => {
+test('for-sale note still says data is updated weekly when none match', async ({ page }) => {
+  await openTab(page, 'val')
+  const form = pane(page, 'val')
+  await field(form, 'Make').fill('Cessna')
+  await field(form, 'Model').fill('Notaplane')
+  const note = form.getByTestId('for-sale-count')
+  await expect(note).toContainText('None like this', { timeout: 10_000 })
+  await expect(note).toContainText('are for sale')
+  await expect(note).toContainText('Data updated weekly')
+  await expect(note).not.toContainText(/Catalog as of|June 8, 2026/i)
+  await expect(note).not.toContainText(/Trade-A-Plane|Controller|Barnstormers/i)
+})
+
+test('valuation for-sale note keeps the count and says data is updated weekly', async ({ page }) => {
   await openTab(page, 'val')
   const form = pane(page, 'val')
   await field(form, 'Make').fill('Cirrus')
@@ -69,7 +84,8 @@ test('valuation for-sale note keeps the count and catalog date without naming a 
   await expect(note).toContainText('5', { timeout: 10_000 })
   await expect(note).toContainText('are for sale')
   await expect(note).toContainText('3 are listed as 2007')
-  await expect(note).toContainText('Catalog as of June 8, 2026')
+  await expect(note).toContainText('Data updated weekly')
+  await expect(note).not.toContainText(/Catalog as of|June 8, 2026/i)
   await expect(note).not.toContainText(/Trade-A-Plane|Controller|Barnstormers/i)
 })
 
@@ -80,6 +96,8 @@ test('comps form shows the catalog count for the model being searched', async ({
   const note = form.getByTestId('for-sale-count')
   await expect(note).toContainText('158', { timeout: 10_000 })
   await expect(note).toContainText('Cirrus SR22 are for sale')
+  await expect(note).toContainText('Data updated weekly')
+  await expect(note).not.toContainText(/Catalog as of|June 8, 2026/i)
   await expect(note).not.toContainText(/Trade-A-Plane|Controller|Barnstormers/i)
 })
 
