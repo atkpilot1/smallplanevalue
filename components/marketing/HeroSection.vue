@@ -22,9 +22,11 @@
         Real asking price ranges for piston singles, twins, LSA, and experimental aircraft — with transparent discount bands, not fabricated sale prices.
       </p>
       <p class="hero-compare">Unlike index tools or 20-page reports — built for the listing you're looking at right now.</p>
+      <p class="hero-offer">3 free valuations per account, then $24 each or $75 for five.</p>
+      <p class="hero-captain">Valuations from a retired UPS airline captain with over 13,000 flight hours, who currently owns a Beechcraft Baron and previously owned a Beechcraft Bonanza.</p>
       <div class="hero-actions">
         <a href="#app" class="btn-primary">
-          <i class="ti ti-calculator"></i> Get a free valuation
+          <i class="ti ti-calculator"></i> Get a valuation
         </a>
         <a href="#how-it-works" class="btn-ghost">
           <i class="ti ti-info-circle"></i> How it works
@@ -40,8 +42,8 @@
           <div class="hero-stat-lbl">Powered estimates</div>
         </div>
         <div>
-          <div class="hero-stat-val">100%</div>
-          <div class="hero-stat-lbl">Free to use</div>
+          <div class="hero-stat-val">FAA</div>
+          <div class="hero-stat-lbl">N-number lookup</div>
         </div>
         <div>
           <div class="hero-stat-val">0</div>

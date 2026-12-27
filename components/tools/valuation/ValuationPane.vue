@@ -7,6 +7,7 @@
     data-testid="pane-val"
     aria-labelledby="tab-btn-val"
   >
+    <p class="val-free-note val-offer-lead" id="v-offer-lead">3 free valuations per account, then $24 each or $75 for five.</p>
     <ListingPaste />
     <div style="font-size:11px;color:var(--muted);text-align:center;margin-bottom:12px">or enter details manually</div>
     <IdentityFields />

@@ -1,4 +1,5 @@
 - tabpanel "Get valuation":
+  - paragraph: 3 free valuations per account, then $24 each or $75 for five.
   - text: PASTE A LISTING (optional)
   - paragraph: Paste the text, or paste, drop, or upload a screenshot of the listing.
   - textbox "Paste a listing":
