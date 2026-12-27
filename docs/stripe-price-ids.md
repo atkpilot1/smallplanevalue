@@ -7,13 +7,13 @@ Market listings stay free and have no Stripe price.
 | Product | Amount | Env var | Live price ID |
 |---|---|---|---|
 | Detailed aircraft valuation | $29.95 | `STRIPE_PRICE_SINGLE` | `price_1UrNfgK8kXAMPNbTL7JkAdCK` |
-| Five detailed valuations | $119.95 | `STRIPE_PRICE_PACK` | still needed |
+| Five detailed valuations | $119.95 | `STRIPE_PRICE_PACK` | `price_1UrNgrK8kXAMPNbTeNDC5WKK` |
 | Personal consultation with John Wallace | $199 | `STRIPE_PRICE_CONSULTATION` | still needed |
 | Broker professional subscription | $149/month | `STRIPE_PRICE_BROKER` | still needed |
 | Founding broker subscription, first 25 | $99/month | `STRIPE_PRICE_BROKER_FOUNDING` | still needed |
 | Buyer's negotiation report | $59.95 | none | not for sale yet |
 
-The detailed-valuation ID above is recorded here only. Leave the current Vercel values unchanged until the remaining live prices exist and someone chooses to update Vercel.
+The detailed-valuation and five-valuation IDs above are recorded here only. Leave the current Vercel values unchanged until the remaining live prices exist and someone chooses to update Vercel.
 
 Until `STRIPE_PRICE_CONSULTATION`, `STRIPE_PRICE_BROKER`, and `STRIPE_PRICE_BROKER_FOUNDING` are set, those checkout buttons return 503. `STRIPE_PRICE_SINGLE` and `STRIPE_PRICE_PACK` are still required at process start.
 
