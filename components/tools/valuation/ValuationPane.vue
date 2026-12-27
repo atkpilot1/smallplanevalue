@@ -42,17 +42,15 @@ import type { ValuationResult } from '~/types/app'
 import { TRUSTED_PARTNERS, type TrustedPartner } from '~/data/partners'
 import { getOrCreateClientId, getValuationEmail } from '~/composables/useClientId'
 import { trackEvent } from '~/composables/useAnalytics'
+import { VALUATION_PRICE_NOTE } from '~/utils/valuationPricing'
 
 const { activeTab } = useToolsTab()
 const { openLogin, openPaywall, getAccessToken, accessRole } = useAuth()
 const valuationNote = computed(() => {
   if (accessRole.value === 'owner') {
-    return 'Your login can run valuations without the free limit.'
+    return 'Your owner access can run valuations without a charge.'
   }
-  if (accessRole.value === 'beta') {
-    return 'Beta access — valuations on this login do not count against the free limit.'
-  }
-  return '3 free valuations per account, then $24 each or $75 for five.'
+  return VALUATION_PRICE_NOTE
 })
 const val = useValuationForm()
 const notes = val.notes

@@ -31,7 +31,6 @@ const { sectionHref, logoHref, valuationHref, onMarket, goToTools } = useSiteNav
 
 const accountLabel = computed(() => {
   if (user.value) return 'Manage Account'
-  if (accessRole.value === 'beta') return 'Beta access'
   if (accessRole.value === 'owner') return 'Signed in'
   return 'Sign In'
 })

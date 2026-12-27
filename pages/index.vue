@@ -3,6 +3,7 @@
   <HeroSection :planes="planes || []" />
   <WhySection />
   <HowItWorksSection />
+  <PricingSection />
   <ToolsSection />
   <AircraftTypesSection />
   <ToolsApp />

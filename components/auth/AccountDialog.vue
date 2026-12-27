@@ -19,12 +19,7 @@
         <p class="auth-email">{{ user?.email }}</p>
       </template>
       <p v-if="accessRole === 'owner'" class="auth-dialog-lead">Your access code is active on this browser. Valuations are not charged.</p>
-      <p v-else-if="accessRole === 'beta'" class="auth-dialog-lead">The beta code is active on this browser. Valuations are not charged.</p>
       <div v-if="!accessRole" class="auth-credits">
-        <div class="auth-credits-row">
-          <div id="free-remaining-label" class="auth-credits-label">Free remaining</div>
-          <div class="auth-credits-value" aria-labelledby="free-remaining-label">{{ freeRemaining }}</div>
-        </div>
         <div class="auth-credits-row">
           <div id="paid-credits-label" class="auth-credits-label">Paid credits</div>
           <div class="auth-credits-value" aria-labelledby="paid-credits-label">{{ creditBalance }}</div>
@@ -33,8 +28,17 @@
           <div id="valuation-count-label" class="auth-credits-label">Valuations run</div>
           <div class="auth-credits-value" aria-labelledby="valuation-count-label">{{ valuationCount }}</div>
         </div>
+        <div v-if="brokerActive" class="auth-credits-row">
+          <div id="broker-reports-label" class="auth-credits-label">Broker reports left this month</div>
+          <div class="auth-credits-value" aria-labelledby="broker-reports-label">{{ brokerReportsRemaining }}</div>
+        </div>
       </div>
       <CheckoutBuyButtons v-if="!accessRole" />
+      <p v-if="!accessRole" class="auth-dialog-lead">
+        <a href="/consultation">Personal consultation — {{ CONSULTATION_PRICE_LABEL }}</a>
+        ·
+        <a href="/brokers">Broker subscription</a>
+      </p>
       <p v-if="checkoutError" class="auth-error" role="alert">{{ checkoutError }}</p>
       <button class="n-lookup-btn auth-submit" type="button" @click="signOut">Sign out</button>
     </div>
@@ -42,14 +46,17 @@
 </template>
 
 <script setup lang="ts">
+import { CONSULTATION_PRICE_LABEL } from '~/utils/valuationPricing'
+
 const {
   dialog,
   user,
   valuationCount,
   creditBalance,
-  freeRemaining,
   checkoutError,
   accessRole,
+  brokerActive,
+  brokerReportsRemaining,
   closeDialog,
   signOut,
 } = useAuth()

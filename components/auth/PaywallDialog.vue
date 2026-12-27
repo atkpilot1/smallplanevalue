@@ -14,9 +14,9 @@
       <button type="button" class="auth-close" aria-label="Close" @click="closeDialog">
         <i class="ti ti-x" aria-hidden="true"></i>
       </button>
-      <h2 id="paywall-title">Out of free valuations</h2>
+      <h2 id="paywall-title">Buy a detailed valuation</h2>
       <p id="paywall-lead" class="auth-dialog-lead">
-        You’ve used your {{ freeAllowance }} free valuations. Buy more to keep going — your form is saved.
+        Market listings stay free. A detailed aircraft valuation is {{ SINGLE_VALUATION_PRICE_LABEL }}, or {{ PACK_VALUATION_PRICE_LABEL }} for {{ PACK_VALUATION_COUNT }}. Your form is saved.
       </p>
       <CheckoutBuyButtons />
       <p v-if="checkoutError" class="auth-error" role="alert">{{ checkoutError }}</p>
@@ -25,7 +25,13 @@
 </template>
 
 <script setup lang="ts">
-const { dialog, freeAllowance, checkoutError, closeDialog } = useAuth()
+import {
+  PACK_VALUATION_COUNT,
+  PACK_VALUATION_PRICE_LABEL,
+  SINGLE_VALUATION_PRICE_LABEL,
+} from '~/utils/valuationPricing'
+
+const { dialog, checkoutError, closeDialog } = useAuth()
 
 function onKey(e: KeyboardEvent) {
   if (e.key === 'Escape' && dialog.value === 'paywall') closeDialog()

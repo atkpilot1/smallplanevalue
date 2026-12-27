@@ -13,6 +13,9 @@
           href="/market-intelligence"
           :aria-current="onMarket ? 'page' : undefined"
         >Market Intelligence</a>
+        <a href="/#pricing">Pricing</a>
+        <a href="/consultation">Consultation</a>
+        <a href="/brokers">Brokers</a>
         <a id="footer-share-fb" :href="facebookHref" target="_blank" rel="noopener noreferrer">Share on Facebook</a>
         <a id="footer-share-x" :href="xHref" target="_blank" rel="noopener noreferrer">Share on X</a>
       </div>

@@ -1,5 +1,6 @@
 import { expect, type Page } from '@playwright-backend-mocks/playwright'
 import { AUTH_STORAGE_KEY } from '../../utils/authStorage'
+import { grantTestCredits } from './helpers'
 
 const MAILPIT = process.env.MAILPIT_URL || 'http://127.0.0.1:54324'
 
@@ -47,7 +48,7 @@ export function accountDialog(page: Page) {
 }
 
 export function paywallDialog(page: Page) {
-  return page.getByRole('dialog', { name: /out of free valuations/i })
+  return page.getByRole('dialog', { name: /buy a detailed valuation/i })
 }
 
 export function signInButton(page: Page) {
@@ -157,6 +158,7 @@ export async function createAdminSession(email = uniqueTestEmail()) {
 /** Inject a session so the next navigation hydrates as signed in. */
 export async function seedAdminSession(page: Page, email = uniqueTestEmail()) {
   const { email: used, userId, session } = await createAdminSession(email)
+  await grantTestCredits(userId)
   await page.addInitScript(
     ({ key, sess }) => {
       localStorage.setItem(key, JSON.stringify(sess))

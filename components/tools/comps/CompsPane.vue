@@ -7,7 +7,7 @@
     data-testid="pane-comps"
     aria-labelledby="tab-btn-comps"
   >
-    <p style="font-size:14px;color:var(--muted);line-height:1.6;margin-bottom:1rem">Enter a make/model to see typical asking price ranges. No fabricated sale prices — just what sellers are asking, plus negotiation guidance.</p>
+    <p style="font-size:14px;color:var(--muted);line-height:1.6;margin-bottom:1rem">Market listings are free. Enter a make/model to see typical asking price ranges. No fabricated sale prices — just what sellers are asking, plus negotiation guidance.</p>
     <div class="form-grid-2">
       <div class="form-group"><label for="c-model">MAKE &amp; MODEL</label><input type="text" id="c-model" placeholder="e.g. Cessna 172S, Van's RV-10" v-model="model" /></div>
       <div class="form-group">
