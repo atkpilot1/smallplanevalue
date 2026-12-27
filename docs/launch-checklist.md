@@ -23,7 +23,7 @@
 ### Post A — Free beta, ask for feedback
 
 ```
-Free GA aircraft valuations at smallplanevalue.com — honest asking ranges and fair-market estimates, no fabricated sale prices. Paste a listing or enter your aircraft. Looking for feedback from pilots — especially BeechTalk and type-club folks. Try it and tell us what we got right or wrong.
+GA aircraft valuations at smallplanevalue.com — 3 free valuations per account, then $54.99 for one valuation or $129.99 for 3 valuations. Personal consultation with John Wallace: $99.00, including a 20-minute review. Honest asking ranges and fair-market estimates, no fabricated sale prices. Paste a listing or enter your aircraft. Looking for feedback from pilots — especially BeechTalk and type-club folks. Try it and tell us what we got right or wrong.
 ```
 
 ### Post B — Differentiation (no trash-talk)

@@ -4,6 +4,7 @@ export function useSiteNav() {
   const route = useRoute()
   const atHome = computed(() => route.path === '/')
   const onMarket = computed(() => route.path.startsWith('/market-intelligence'))
+  const onConsult = computed(() => route.path.startsWith('/consultation'))
 
   function sectionHref(id: string) {
     return atHome.value ? `#${id}` : `/#${id}`
@@ -17,5 +18,5 @@ export function useSiteNav() {
     else if (import.meta.client) window.location.assign('/#app')
   }
 
-  return { sectionHref, logoHref, valuationHref, onMarket, goToTools }
+  return { sectionHref, logoHref, valuationHref, onMarket, onConsult, goToTools }
 }

@@ -34,7 +34,19 @@ test.describe('checkout', () => {
 
     await Promise.all([
       page.waitForURL(/checkout\.stripe\.com/, { timeout: 15_000 }),
-      accountDialog(page).getByRole('button', { name: '1 valuation — $24' }).click(),
+      accountDialog(page).getByRole('button', { name: '1 valuation — $54.99' }).click(),
+    ])
+  })
+
+  test('account consultation buy sends the user toward Stripe Checkout', async ({ page }) => {
+    await seedAdminSession(page)
+    await openApp(page)
+    await expect(manageAccountButton(page)).toBeVisible({ timeout: 15_000 })
+    await manageAccountButton(page).click()
+
+    await Promise.all([
+      page.waitForURL(/checkout\.stripe\.com/, { timeout: 15_000 }),
+      accountDialog(page).getByRole('button', { name: 'Personal consultation with John Wallace — $99.00' }).click(),
     ])
   })
 
@@ -49,7 +61,7 @@ test.describe('checkout', () => {
 
     await Promise.all([
       page.waitForURL(/checkout\.stripe\.com/, { timeout: 15_000 }),
-      paywallDialog(page).getByRole('button', { name: '5 valuations — $75' }).click(),
+      paywallDialog(page).getByRole('button', { name: '3 valuations — $129.99' }).click(),
     ])
   })
 })
@@ -79,7 +91,7 @@ test.describe('webhook', () => {
     const { userId } = await createAdminSession()
     const eventId = `evt_${crypto.randomUUID()}`
     const sessionId = `cs_test_${crypto.randomUUID()}`
-    const payload = checkoutCompletedPayload({ eventId, sessionId, userId, credits: 5 })
+    const payload = checkoutCompletedPayload({ eventId, sessionId, userId, credits: 3 })
     const replay = async () =>
       request.post('/api/stripe/webhook', {
         headers: {
@@ -96,7 +108,7 @@ test.describe('webhook', () => {
       eventId: `evt_${crypto.randomUUID()}`,
       sessionId,
       userId,
-      credits: 5,
+      credits: 3,
     })
     const again = await request.post('/api/stripe/webhook', {
       headers: {
@@ -106,7 +118,7 @@ test.describe('webhook', () => {
       data: otherEventSameSession,
     })
     expect(again.ok()).toBeTruthy()
-    expect((await fetchProfile(userId))?.credit_balance).toBe(5)
+    expect((await fetchProfile(userId))?.credit_balance).toBe(3)
   })
 
   test('webhook for user B does not credit A', async ({ request }) => {
@@ -270,7 +282,7 @@ test.describe('confirm + return', () => {
       eventId: `evt_${crypto.randomUUID()}`,
       sessionId: id,
       userId,
-      credits: 5,
+      credits: 3,
     })
     const webhook = await request.post('/api/stripe/webhook', {
       headers: {
@@ -280,14 +292,14 @@ test.describe('confirm + return', () => {
       data: payload,
     })
     expect(webhook.ok()).toBeTruthy()
-    expect((await fetchProfile(userId))?.credit_balance).toBe(5)
+    expect((await fetchProfile(userId))?.credit_balance).toBe(3)
 
     const confirm = await request.post('/api/stripe/confirm', {
       headers: { Authorization: `Bearer ${session.access_token}` },
       data: { session_id: id },
     })
     expect(confirm.ok()).toBeTruthy()
-    expect((await fetchProfile(userId))?.credit_balance).toBe(5)
+    expect((await fetchProfile(userId))?.credit_balance).toBe(3)
   })
 
   test('success return keeps the form, confirms credits, and does not auto-submit', async ({
@@ -313,7 +325,7 @@ test.describe('confirm + return', () => {
     await expect(valuationResult(page)).not.toContainText('AIRCRAFT VALUATION')
     await expect(appToast(page)).toContainText(/credits added/i)
 
-    await expect.poll(async () => (await fetchProfile(userId))?.credit_balance).toBe(5)
+    await expect.poll(async () => (await fetchProfile(userId))?.credit_balance).toBe(3)
   })
 
   test('cancel return keeps the form, does not grant, and does not auto-submit', async ({

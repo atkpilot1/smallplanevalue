@@ -25,6 +25,7 @@ jobs:
       STRIPE_WEBHOOK_SECRET: whsec_test_e2e
       STRIPE_PRICE_SINGLE: price_single_e2e
       STRIPE_PRICE_PACK: price_pack_e2e
+      STRIPE_PRICE_CONSULTATION: price_consultation_e2e
 
     steps:
       - name: Checkout

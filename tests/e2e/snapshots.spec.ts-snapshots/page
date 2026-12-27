@@ -9,19 +9,38 @@
     - /url: "#aircraft-types"
   - link "Market Intelligence":
     - /url: /market-intelligence
+  - link "Consultation":
+    - /url: /consultation
   - link "Get a valuation":
     - /url: "#app"
   - button "Look up my plane"
   - button "Sign In"
+- complementary "Personal consultation with John Wallace":
+  - paragraph: Personal consultation with John Wallace
+  - paragraph: /\$\d+\.\d+ · \d+-minute review\. The \d+-minute review is before you buy\./
+  - link "Book the consultation":
+    - /url: /consultation
+- complementary "Market data announcement":
+  - paragraph:
+    - text: The market data is now published. Read it in
+    - link "Market Intelligence":
+      - /url: /market-intelligence
+    - text: ", starting with the"
+    - link /December \d+ Cirrus brief/:
+      - /url: /market-intelligence/2026-12-14-cirrus
+    - text: . This is the start, and we will only make it better.
+  - paragraph: Real market data. Not hangar talk.
 - text:  The Honest GA Valuation Tool
 - heading "Know What Your Plane Is Worth." [level=1]
 - paragraph: Real asking price ranges for piston singles, twins, LSA, and experimental aircraft — with transparent discount bands, not fabricated sale prices.
 - paragraph: /Unlike index tools or \d+-page reports — built for the listing you're looking at right now\./
-- link " Get a free valuation":
+- paragraph: /3 free valuations per account, then \$\d+\.\d+ for one valuation or \$\d+\.\d+ for 3 valuations\./
+- paragraph: /Valuations from a retired UPS airline captain with over \d+,\d+ flight hours, who currently owns a Beechcraft Baron and previously owned a Beechcraft Bonanza\./
+- link " Get a valuation":
   - /url: "#app"
 - link " How it works":
   - /url: "#how-it-works"
-- text: /6 Aircraft categories AI Powered estimates \d+% Free to use 0 Fabricated sale prices/
+- text: 6 Aircraft categories AI Powered estimates FAA N-number lookup 0 Fabricated sale prices
 - img /Cessna \d+/
 - text: "/ Piston Single Cessna \\d+ 6-seat utility single · commonly used for utility and bush operations Typical ask: \\$[\\d,.]+[bkmBKM]+-\\$[\\d,.]+[bkmBKM]+/"
 - img /Cessna \d+/
@@ -80,8 +99,10 @@
     - /url: "#aircraft-types"
   - link "Market Intelligence":
     - /url: /market-intelligence
+  - link "Personal consultation with John Wallace":
+    - /url: /consultation
   - link "Share on Facebook":
     - /url: https://www.facebook.com/sharer/sharer.php?u=http%3A%2F%2Flocalhost%3A3100
   - link "Share on X":
-    - /url: https://twitter.com/intent/tweet?text=Free%20GA%20aircraft%20valuations%20at%20http%3A%2F%2Flocalhost%3A3100%20%E2%80%94%20honest%20asking%20ranges%20and%20fair-market%20estimates%2C%20no%20fabricated%20sale%20prices.%20Paste%20a%20listing%20or%20enter%20your%20aircraft.%20Looking%20for%20feedback%20from%20pilots%20%E2%80%94%20especially%20BeechTalk%20and%20type-club%20folks.%20Try%20it%20and%20tell%20us%20what%20we%20got%20right%20or%20wrong.
+    - /url: https://twitter.com/intent/tweet?text=GA%20aircraft%20valuations%20at%20http%3A%2F%2Flocalhost%3A3100%20%E2%80%94%203%20free%20valuations%20per%20account%2C%20then%20%2454.99%20for%20one%20valuation%20or%20%24129.99%20for%203%20valuations.%20Personal%20consultation%20with%20John%20Wallace%3A%20%2499.00%2C%20including%20a%2020-minute%20review.%20Honest%20asking%20ranges%20and%20fair-market%20estimates%2C%20no%20fabricated%20sale%20prices.%20Paste%20a%20listing%20or%20enter%20your%20aircraft.%20Looking%20for%20feedback%20from%20pilots%20%E2%80%94%20especially%20BeechTalk%20and%20type-club%20folks.%20Try%20it%20and%20tell%20us%20what%20we%20got%20right%20or%20wrong.
   - text: /© \d+ SmallPlaneValue\.com · All rights reserved Not affiliated with FAA, Vref, or Aircraft Bluebook/

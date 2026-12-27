@@ -52,7 +52,7 @@ Key events apply to **new data only** (not retroactive).
 | `valuation_accuracy_feedback` | SPV | User rated FMV too low / right / too high on results card |
 | `feedback_submitted` | SPV | Feedback tab submission |
 | `generate_lead` | SPV | Email captured (GA4 recommended) |
-| `upgrade_intent_click` | SPV | Paid report interest ($24) |
+| `upgrade_intent_click` | SPV | Paid report interest ($54.99) |
 | `cta_click_spv` | ntailnum | Click through to SPV |
 | `lead_submit` | ntailnum | Email on lookup result |
 | `ntailnum_referral` | SPV | Arrived via ntailnum deep link |

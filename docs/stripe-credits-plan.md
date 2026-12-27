@@ -1,6 +1,6 @@
 # Stripe credits — implementation plan
 
-Hosted Stripe Checkout after three lifetime free valuations. Two one-time SKUs: **$24 for 1** or **$75 for 5**. Form fields must survive the leave-and-return to Checkout.
+Hosted Stripe Checkout after three lifetime free valuations. One-time SKUs: **$54.99 for 1**, **$129.99 for 3**, and **$99.00 personal consultation with John Wallace** (20-minute review). The three-pack is three valuations, not a subscription or a time period. Form fields must survive the leave-and-return to Checkout.
 
 **Status:** Steps 4–5 implemented. Form persist was already shipped. Playwright mocks `api.stripe.com` and signs webhooks locally.
 
@@ -9,8 +9,8 @@ Hosted Stripe Checkout after three lifetime free valuations. Two one-time SKUs: 
 | Topic | Decision |
 |---|---|
 | Checkout UI | Hosted Stripe Checkout (leave the site). Not Embedded Checkout, not Payment Element. |
-| How the user picks a SKU | Two buttons on **our** paywall / account dialog. Each button creates a Checkout Session with one Price. Stripe’s page does not present both products. |
-| SKUs | One-time `mode: 'payment'`. Price A: $24 / 1 credit. Price B: $75 / 5 credits. No subscriptions, no Customer Portal in this work. |
+| How the user picks a SKU | Buttons on **our** paywall / account dialog, plus the consultation page. Each button creates a Checkout Session with one Price. Stripe’s page does not present the products together. |
+| SKUs | One-time `mode: 'payment'`. Price A: $54.99 / 1 credit. Price B: $129.99 / 3 credits. Price C: $99.00 consultation, no valuation credits. No subscriptions, no Customer Portal in this work. |
 | Free allowance | **3 lifetime** per account, not monthly. The old `clientId` monthly path (`GET /api/valuation-access`) is gone. Do not revive it. |
 | Credit model | Keep `profiles.valuation_count` (successful runs). Add `profiles.credit_balance` (purchased, unused). Allowed if `valuation_count < 3` **or** `credit_balance > 0`. Free slots are consumed first. |
 | When to consume | **Atomic claim before** Anthropic (`consume_valuation` `UPDATE … WHERE`). 402 if the row does not change. **Refund** on Anthropic/parse failure so a 500 does not keep the slot. |
@@ -23,16 +23,17 @@ Hosted Stripe Checkout after three lifetime free valuations. Two one-time SKUs: 
 
 ## Answers to the open questions
 
-### Can hosted Checkout support $24 vs $75 for five?
+### Can hosted Checkout support $54.99 vs $129.99 for three?
 
 Yes. Stripe Checkout is one session → one set of `line_items`. The user chooses on our page:
 
-1. **1 valuation — $24** → `POST /api/checkout` `{ sku: 'single' }` → session with `STRIPE_PRICE_SINGLE`
-2. **5 valuations — $75** → `{ sku: 'pack' }` → session with `STRIPE_PRICE_PACK`
+1. **1 valuation — $54.99** → `POST /api/checkout` `{ sku: 'single' }` → session with `STRIPE_PRICE_SINGLE`
+2. **3 valuations — $129.99** → `{ sku: 'pack' }` → session with `STRIPE_PRICE_PACK`
+3. **Personal consultation with John Wallace — $99.00** → `{ sku: 'consultation' }` → session with `STRIPE_PRICE_CONSULTATION`
 
-Then `window.location = session.url`. Prefill `customer_email` from the signed-in user. Put `user_id` and `credits` (`1` or `5`) in session `metadata` (and `client_reference_id = user_id`).
+Then `window.location = session.url`. Prefill `customer_email` from the signed-in user. Put `user_id`, `sku`, and `credits` (`1`, `3`, or `0`) in session `metadata` (and `client_reference_id = user_id`). The pack credit count is three valuations, not a subscription period. A paid consultation does not grant valuation credits.
 
-A single Checkout Session cannot cleanly offer “pick exactly one of these two prices.” Two buttons is the simple path.
+A single Checkout Session cannot cleanly offer “pick exactly one of these prices.” Separate buttons are the simple path.
 
 ### Does `/api/valuate` already fail without credits?
 
@@ -98,13 +99,13 @@ A double-submit race is closed by the `UPDATE … WHERE`. Do not add a Playwrigh
   - Free remaining: `max(0, 3 − valuation_count)`
   - Paid credits: `credit_balance`
   - Optional: lifetime runs still visible
-- Two buy buttons always available (top-up before hitting zero).
+- Buy buttons always available (top-up before hitting zero): one valuation, three valuations, and the personal consultation.
 
 **Paywall (logged-in submit, 402)**
 
 - Same overlay pattern as login/account.
 - Copy: used the 3 free valuations.
-- Buttons: **1 valuation — $24**, **5 valuations — $75**.
+- Buttons: **1 valuation — $54.99**, **3 valuations — $129.99**, **Personal consultation with John Wallace — $99.00**. The three-pack is three valuations, not a subscription or a time period.
 - Persist is already on; redirect to Checkout.
 - 401 still opens login (unchanged).
 
@@ -122,6 +123,7 @@ STRIPE_SECRET_KEY=
 STRIPE_WEBHOOK_SECRET=
 STRIPE_PRICE_SINGLE=
 STRIPE_PRICE_PACK=
+STRIPE_PRICE_CONSULTATION=
 ```
 
 No in-code defaults. The Nitro process exits on startup if these are unset. Playwright and `start:e2e` load placeholders from `.env.test`.
@@ -132,7 +134,7 @@ No in-code defaults. The Nitro process exits on startup if these are unset. Play
 
 | Route | Role |
 |---|---|
-| `POST /api/checkout` | Auth required. Body `{ sku: 'single' \| 'pack' }`. Create Checkout Session, return `{ url }`. |
+| `POST /api/checkout` | Auth required. Body `{ sku: 'single' \| 'pack' \| 'consultation' }`. Create Checkout Session, return `{ url }`. |
 | `POST /api/stripe/webhook` | Raw body + `Stripe-Signature`. Verify, grant on `checkout.session.completed`. |
 | `POST /api/stripe/confirm` | Auth required. Body `{ session_id }`. Retrieve session from Stripe (or mocked), grant if paid. Same `grant_credits` as the webhook. Optional but recommended so return is snappy. |
 | `POST /api/valuate` | 402 when the atomic claim fails; refund if the LLM/parse throws. |
@@ -216,7 +218,7 @@ Each step ships with Playwright before the next starts. Same rules as auth: do n
 
 ### Step 5 — Stripe Checkout + webhook — done
 
-- `stripe` server dependency, env, two Price IDs.
+- `stripe` server dependency, env, three Price IDs.
 - `POST /api/checkout`, webhook, confirm.
 - Wire the two buttons; redirect; success/cancel return.
 - Playwright: mock session create, signed webhooks, confirm, form still filled, grant then valuate.

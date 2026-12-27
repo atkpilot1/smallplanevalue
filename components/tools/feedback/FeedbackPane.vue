@@ -7,7 +7,7 @@
     data-testid="pane-feedback"
     aria-labelledby="tab-btn-feedback"
   >
-    <p style="font-size:14px;color:var(--muted);line-height:1.6;margin-bottom:1rem">Help us improve SmallPlaneValue — we're in free beta and want your honest take.</p>
+    <p style="font-size:14px;color:var(--muted);line-height:1.6;margin-bottom:1rem">Help us improve SmallPlaneValue — we want your honest take.</p>
     <ShareBox />
     <div class="form-group"><label>YOUR EMAIL (optional)</label><input type="text" id="fb-email" placeholder="pilot@email.com" v-model="email" /></div>
     <div class="form-group"><label for="fb-aircraft">AIRCRAFT</label><input type="text" id="fb-aircraft" placeholder="e.g. 1981 Beech B58 Baron" v-model="aircraft" /></div>

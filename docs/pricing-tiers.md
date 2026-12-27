@@ -3,7 +3,7 @@
 **Document purpose:** Product and engineering reference for implementing paid tiers on smallplanevalue.com.  
 **Audience:** Developer implementing billing, rate limits, and feature gating.  
 **Date:** June 2026  
-**Status:** Proposal — not yet implemented in code.
+**Status:** Historical proposal. Live checkout is 3 free valuations, then $54.99 for one, $129.99 for three, and a $99.00 personal consultation with John Wallace.
 
 ---
 
