@@ -174,6 +174,8 @@ export interface ParsedListing {
   cosmetics?: string | null
   avionics?: string[] | null
   notes?: string | null
+  annualMonth?: string | number | null
+  annualYear?: string | number | null
 }
 
 export interface ValuationRequest {

@@ -53,9 +53,24 @@ test('valuation form shows how many similar aircraft are for sale', async ({ pag
   const note = form.getByTestId('for-sale-count')
   await expect(note).toContainText('216', { timeout: 10_000 })
   await expect(note).toContainText('Cessna 172 are for sale')
+  await expect(note).not.toContainText(/Trade-A-Plane|Controller|Barnstormers/i)
   await expect(note).toContainText('145 list an asking price')
   await field(form, 'Year').fill('2004')
   await expect(note).toContainText('1 is listed as 2004')
+})
+
+test('valuation for-sale note keeps the count and catalog date without naming a source', async ({ page }) => {
+  await openTab(page, 'val')
+  const form = pane(page, 'val')
+  await field(form, 'Make').fill('Cirrus')
+  await field(form, 'Model').fill('SR22-G3 TURBO')
+  await field(form, 'Year').fill('2007')
+  const note = form.getByTestId('for-sale-count')
+  await expect(note).toContainText('5', { timeout: 10_000 })
+  await expect(note).toContainText('are for sale')
+  await expect(note).toContainText('3 are listed as 2007')
+  await expect(note).toContainText('Catalog as of June 8, 2026')
+  await expect(note).not.toContainText(/Trade-A-Plane|Controller|Barnstormers/i)
 })
 
 test('comps form shows the catalog count for the model being searched', async ({ page }) => {
@@ -65,6 +80,7 @@ test('comps form shows the catalog count for the model being searched', async ({
   const note = form.getByTestId('for-sale-count')
   await expect(note).toContainText('158', { timeout: 10_000 })
   await expect(note).toContainText('Cirrus SR22 are for sale')
+  await expect(note).not.toContainText(/Trade-A-Plane|Controller|Barnstormers/i)
 })
 
 test('screenshot auto-fills the same fields as pasted text', async ({ page }) => {
@@ -113,6 +129,16 @@ test('parse-listing accepts a screenshot and still accepts text', async ({ reque
     data: { text: '2004 Cessna 172S' },
   })
   expect(text.status()).toBe(200)
+
+  const annual = await request.post('/api/parse-listing', {
+    data: {
+      text: '2007 CIRRUS SR22-G3 TURBO N423SR. Annual inspection completed June 2026. Inspection Status Annual: June 2026.',
+    },
+  })
+  expect(annual.status()).toBe(200)
+  const annualBody = await annual.json()
+  expect(annualBody.annualMonth).toBe('06')
+  expect(annualBody.annualYear).toBe('2026')
 
   const empty = await request.post('/api/parse-listing', { data: {} })
   expect(empty.status()).toBe(400)
