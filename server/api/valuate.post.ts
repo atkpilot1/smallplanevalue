@@ -444,6 +444,14 @@ export default defineEventHandler(async (event) => {
         '; the same panel upgrade is worth less on a low-value airframe than on a high-value one. ' +
         'The ADS-B penalty (if any) always applies in full.\n\n'
     }
+    if (selectedHasGlassPfd(avs)) {
+      prompt +=
+        'PANEL CLASSIFICATION: this aircraft has glass flight displays (' +
+        avs.filter((name) => findAvionicsRow(name)?.glassPfd).join(', ') +
+        '). A hybrid panel such as Aspen displays plus a Garmin navigator plus a STEC or King autopilot is glass. ' +
+        'Do NOT describe the avionics as steam gauges, no glass, A/C only, or a basic round-gauge panel. ' +
+        'Itemized glass overrides a steam or basic-IFR package label.\n\n'
+    }
   } else if (d.avionicsPackage && avionicsPackageValue(d.avionicsPackage)) {
     const pkg = avionicsPackageValue(d.avionicsPackage)!
     if (pkg.factoryBaseline) {
@@ -642,6 +650,14 @@ export default defineEventHandler(async (event) => {
     d.installYear,
     d.installQuality,
   )
+  if (selectedHasGlassPfd(avs)) {
+    out = {
+      ...out,
+      avVerdict: mentionsNoGlass(out.avVerdict) ? hybridGlassVerdict(avs) : out.avVerdict,
+      keyFinding: rewriteNoGlassCopy(out.keyFinding, avs),
+      analysis: rewriteNoGlassCopy(out.analysis, avs),
+    }
+  }
   out = applyRecordsAdjustment(out, d.logbooks, d.damage)
   out = applyOutOfAnnualAdjustment(out, d.outOfAnnual)
   out = applyEngineTimeAdjustment(out, {
@@ -709,6 +725,15 @@ function applyOutOfAnnualAdjustment(
     fairMarketValue: clampPos(v.fairMarketValue - OUT_OF_ANNUAL_DEDUCTION),
     buyerTarget: clampPos(v.buyerTarget - OUT_OF_ANNUAL_DEDUCTION),
   }
+}
+
+function rewriteNoGlassCopy(text: string, selected: string[]): string {
+  if (!text || !selectedHasGlassPfd(selected) || !mentionsNoGlass(text)) return text
+  return text
+    .replace(/below average\s*\(\s*a\/c only,\s*no glass panel\s*\)/gi, hybridGlassVerdict(selected))
+    .replace(/no glass panel/gi, 'hybrid glass panel')
+    .replace(/no glass/gi, 'hybrid glass')
+    .replace(/a\/c only/gi, 'hybrid glass')
 }
 
 function applyAvionicsPackage(

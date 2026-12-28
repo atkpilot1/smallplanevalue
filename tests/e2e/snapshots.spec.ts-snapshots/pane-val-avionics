@@ -103,9 +103,61 @@
     - option /Single glass upgrade — Aspen \/ G5 \/ GI \d+/
     - option "Modern Garmin suite — GTN + glass + GFC autopilot"
     - option "Full glass + autopilot — latest Garmin suite"
+  - paragraph: "/Hybrid panels: choose the display, navigator, and autopilot separately\\. Dual Aspen is quantity 2\\. A mix such as Aspen \\+ Garmin \\d+ \\+ STEC or King is glass, not a steam panel\\./"
+  - text: DISPLAY
+  - combobox "DISPLAY":
+    - option "Select a display…" [selected]
+    - option "Steam gauges / six pack"
+    - option /Aspen Pro \d+ MAX/
+    - option "Aspen Evolution E5"
+    - option /Aspen \d+ MAX \(full panel\)/
+    - option "Garmin G5"
+    - option /Garmin GI \d+/
+    - option "Garmin G500"
+    - option "Garmin G500 TXi"
+    - option "Garmin G600 TXi"
+    - option "Garmin G1000"
+    - option "Garmin G1000 NXi"
+    - option "Garmin G3X Touch"
+    - option "Avidyne Entegra"
+    - option "Dynon SkyView HDX"
+    - option "Dynon SkyView SE"
+  - text: NAVIGATOR
+  - combobox "NAVIGATOR":
+    - option "Select a navigator…" [selected]
+    - option /Garmin GTN \d+ \/ GNS \d+/
+    - option "Garmin GTN 750Xi"
+    - option /Garmin GTN \d+/
+    - option "Garmin GTN 650Xi"
+    - option "Garmin GNS 430W"
+    - option "Garmin GNS 530W"
+    - option /Garmin GNS \d+ \(non-WAAS\)/
+    - option /Garmin GNS \d+ \(non-WAAS\)/
+    - option /Garmin GNS \d+/
+    - option /Garmin GPS \d+/
+    - option /Garmin GNX \d+/
+    - option /Avidyne IFD \d+/
+    - option /Avidyne IFD \d+\/\d+/
+    - option /King KX-\d+\/\d+/
+    - option "Dual NAV/COM"
+    - option "Single NAV/COM"
+    - option "Dynon SkyView GPS"
+  - text: AUTOPILOT
+  - combobox "AUTOPILOT":
+    - option "Select an autopilot…" [selected]
+    - option /STEC \d+ \/ S-TEC \d+/
+    - option "S-TEC 55X"
+    - option "S-TEC (other)"
+    - option /King KFC \d+\/\d+\/\d+/
+    - option /Garmin GFC \d+/
+    - option /Garmin GFC \d+/
+    - option /Garmin GFC \d+/
+    - option /Avidyne DFC \d+/
+    - option /Avidyne DFC \d+/
+    - option "TruTrak / BendixKing"
+    - option "Dynon SV-AP"
   - text: INSTALL YEAR
-  - spinbutton "INSTALL YEAR":
-    - /placeholder: Year avionics were installed
+  - spinbutton "INSTALL YEAR"
   - text: INSTALL QUALITY
   - combobox "INSTALL QUALITY":
     - option "Unknown" [selected]
@@ -204,8 +256,8 @@
     - combobox:
       - option "x1" [selected]
       - option "x2"
-    - checkbox /GTN \d+ x1/
-    - text: /GTN \d+/
+    - checkbox /GTN \d+ \/ GNS \d+ x1/
+    - text: /GTN \d+ \/ GNS \d+/
     - combobox:
       - option "x1" [selected]
       - option "x2"
@@ -261,12 +313,21 @@
     - text: /GWX \d+\/\d+\/\d+\/\d+ weather radar/
     - checkbox /GI \d+ EIS \/ TXi EIS engine monitor/
     - text: /GI \d+ EIS \/ TXi EIS engine monitor ▶ ASPEN AVIONICS/
-    - checkbox "Evolution E5"
+    - checkbox "Evolution E5 x1"
     - text: Evolution E5
-    - checkbox /Evolution Pro \d+ MAX PFD/
+    - combobox:
+      - option "x1" [selected]
+      - option "x2"
+    - checkbox /Evolution Pro \d+ MAX PFD x1/
     - text: /Evolution Pro \d+ MAX PFD/
-    - checkbox /Evolution MFD \d+\/\d+/
+    - combobox:
+      - option "x1" [selected]
+      - option "x2"
+    - checkbox /Evolution MFD \d+\/\d+ x1/
     - text: /Evolution MFD \d+\/\d+/
+    - combobox:
+      - option "x1" [selected]
+      - option "x2"
     - checkbox /Evolution \d+ MAX \(full panel\)/
     - text: /Evolution \d+ MAX \(full panel\) ▶ AVIDYNE/
     - checkbox "Entegra PFD/MFD (R9)"
@@ -295,8 +356,8 @@
     - text: S-TEC 55X
     - checkbox "S-TEC (other)"
     - text: S-TEC (other)
-    - checkbox /S-TEC \d+/
-    - text: /S-TEC \d+/
+    - checkbox /STEC \d+ \/ S-TEC \d+/
+    - text: /STEC \d+ \/ S-TEC \d+/
     - checkbox /King KFC \d+\/\d+\/\d+/
     - text: /King KFC \d+\/\d+\/\d+/
     - checkbox "TruTrak / BendixKing"

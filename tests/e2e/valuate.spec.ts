@@ -1,5 +1,12 @@
 import { test, expect } from './fixtures'
-import { delayAnthropicValuate, failAnthropic, getAnthropicValuateHits } from './anthropic'
+import {
+  delayAnthropicValuate,
+  failAnthropic,
+  getAnthropicValuateHits,
+  getLastValuatePrompt,
+  setValuationFixture,
+} from './anthropic'
+import { valuationFixture } from './anthropic'
 import {
   accountDialog,
   fetchOtp,
@@ -235,6 +242,60 @@ test('itemized avionics skip the panel-package dollar add', async ({ page }) => 
   )
   await expect(valuationResult(page)).not.toContainText('+$45,000')
 })
+
+test('hybrid panel choices enter dual Aspen, Garmin 750, and STEC 3100', async ({ page }) => {
+  await openTab(page, 'val')
+  const form = pane(page, 'val')
+  await expect(field(form, 'Display')).toBeVisible()
+  await expect(field(form, 'Navigator')).toBeVisible()
+  await expect(field(form, 'Autopilot')).toBeVisible()
+  await field(form, 'Display').selectOption('av-aspen-pro')
+  await field(form, 'Display quantity').selectOption('2')
+  await field(form, 'Navigator').selectOption('av-gtn750')
+  await field(form, 'Autopilot').selectOption('av-stec3100')
+  await expect(field(form, 'Display')).toHaveValue('av-aspen-pro')
+  await expect(field(form, 'Display quantity')).toHaveValue('2')
+  await expect(field(form, 'Navigator')).toHaveValue('av-gtn750')
+  await expect(field(form, 'Autopilot')).toHaveValue('av-stec3100')
+})
+
+test('hybrid Aspen + Garmin 750 + STEC 3100 is not scored as no glass', async ({ page }) => {
+  setValuationFixture({
+    ...valuationFixture,
+    avImpact: '+0%',
+    avVerdict: 'Below average (A/C only, no glass panel)',
+    keyFinding: 'A/C only, no glass panel keeps this Saratoga in the steam-gauge band.',
+    analysis: 'The panel is A/C only with no glass, so avionics do not lift value.',
+  })
+  await fillMidtimeValuation(page, {
+    make: 'Piper',
+    model: 'PA-32R-301',
+    year: '1998',
+    asking: '340000',
+    avionicsPackage: 'Steam / round-gauge (basic)',
+  })
+  const form = pane(page, 'val')
+  await field(form, 'Display').selectOption('av-aspen-pro')
+  await field(form, 'Display quantity').selectOption('2')
+  await field(form, 'Navigator').selectOption('av-gtn750')
+  await field(form, 'Autopilot').selectOption('av-stec3100')
+  await submitValuation(page)
+  const prompt = getLastValuatePrompt()
+  assertPromptHasHybrid(prompt)
+  const result = valuationResult(page)
+  await expect(result.locator('.metric').filter({ hasText: 'Avionics' })).not.toContainText(/no glass/i)
+  await expect(result).not.toContainText(/no glass panel/i)
+  await expect(result.locator('.metric').filter({ hasText: 'Avionics' })).toContainText(/hybrid glass/i)
+})
+
+function assertPromptHasHybrid(prompt: string) {
+  if (!/Aspen Pro 1000 MAX/.test(prompt) || !/GTN 750/.test(prompt) || !/S-TEC 3100/.test(prompt)) {
+    throw new Error('Valuation prompt did not include dual Aspen, GTN 750, and S-TEC 3100')
+  }
+  if (!/PANEL CLASSIFICATION: this aircraft has glass flight displays/.test(prompt)) {
+    throw new Error('Valuation prompt did not classify the hybrid panel as glass')
+  }
+}
 
 test('install year and install quality fields sit under the avionics panel', async ({ page }) => {
   await openTab(page, 'val')

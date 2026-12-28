@@ -5,8 +5,13 @@ import {
   adjustedPackageValue,
   capPositiveAvionicsValue,
   computeAvionicsAdjustment,
+  correctNoGlassCopy,
+  findAvionicsRow,
+  hybridGlassVerdict,
   itemValueAdd,
+  selectedHasGlassPfd,
 } from '../../server/utils/avionicsAdjustments.ts'
+import { collectAvionics } from '../../data/avionicsCatalog.ts'
 
 const CIRRUS_FACTORY_PANEL = [
   'Avidyne Entegra R9',
@@ -172,5 +177,52 @@ describe('install year and install quality', () => {
       },
     )
     assert.equal(stock.appliedValue, 0)
+  })
+})
+
+describe('hybrid panel recognition', () => {
+  const hybrid = ['Aspen Pro 1000 MAX', 'Aspen Pro 1000 MAX', 'GTN 750', 'S-TEC 3100']
+
+  it('recognizes Garmin 750, GNS 750, and STEC 3100 aliases without changing GTN 750 dollars', () => {
+    const gtn = findAvionicsRow('GTN 750')
+    assert.equal(findAvionicsRow('Garmin 750')?.item, gtn?.item)
+    assert.equal(findAvionicsRow('GNS 750')?.item, gtn?.item)
+    assert.equal(findAvionicsRow('STEC 3100')?.item, 'Genesys S-TEC 3100')
+    assert.equal(
+      computeAvionicsAdjustment(['GTN 750']).lineItems[0]?.valueAdd,
+      computeAvionicsAdjustment(['Garmin 750']).lineItems[0]?.valueAdd,
+    )
+  })
+
+  it('treats dual Aspen plus Garmin 750 plus STEC 3100 as glass, not steam', () => {
+    const result = computeAvionicsAdjustment(hybrid)
+    assert.equal(selectedHasGlassPfd(hybrid), true)
+    assert.equal(result.hasLpvNav, true)
+    assert.equal(result.hasCoupledAp, true)
+    assert.ok(result.lineItems.some((li) => li.item === 'Aspen Evolution Pro Max' && li.qty === 2))
+    assert.ok(result.lineItems.some((li) => li.item === 'Garmin GTN 750 (legacy)'))
+    assert.ok(result.lineItems.some((li) => li.item === 'Genesys S-TEC 3100'))
+    assert.equal(
+      correctNoGlassCopy('Below average (A/C only, no glass panel)', hybrid),
+      hybridGlassVerdict(hybrid),
+    )
+    assert.match(hybridGlassVerdict(hybrid), /hybrid glass/i)
+    assert.doesNotMatch(hybridGlassVerdict(hybrid), /no glass/i)
+  })
+
+  it('collects dual Aspen, Garmin 750, and STEC 3100 from the form choices', () => {
+    const checked = {
+      'av-aspen-pro': true,
+      'av-gtn750': true,
+      'av-stec3100': true,
+    }
+    const selected = collectAvionics(checked, { 'av-aspen-pro': '2', 'av-gtn750': '1' }, {})
+    assert.deepEqual(selected, [
+      'GTN 750',
+      'Aspen Pro 1000 MAX',
+      'Aspen Pro 1000 MAX',
+      'S-TEC 3100',
+    ])
+    assert.equal(selectedHasGlassPfd(selected), true)
   })
 })

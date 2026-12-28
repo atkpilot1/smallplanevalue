@@ -54,6 +54,8 @@ Deterministic valuation dollars are pinned to the mocked AI baseline (`$320,000`
 - [x] Missing SMOH is treated as fresh: +$23k vs AI baseline, “Engine time premium”
 - [x] Mid-time SMOH (1000 / 2000 TBO) leaves the AI baseline unchanged
 - [x] Out of annual deducts a flat $50k
+- [x] Hybrid display, navigator, and autopilot choices enter dual Aspen, Garmin 750, and STEC 3100
+- [x] Dual Aspen + GTN 750 + STEC 3100 is classified as hybrid glass, not “no glass”
 - [x] Avionics panel package (no itemized boxes) adds the package dollars
 - [x] Itemized avionics skips the panel-package dollar add
 - [x] Avionics panel dropdown lists Avidyne Entegra (2003–2007 factory), Factory avionics plus ADS-B (2007 Entegra, dual GNS 430W, S-TEC 55X), and Factory Cirrus Perspective plus ADS-B (2008 option, 2009–2016 standard)
