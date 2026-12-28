@@ -7,7 +7,7 @@
         <h1>The Monday Market Brief</h1>
         <p class="market-published">
           The market data is now published.
-          Start with the <a href="/market-intelligence/2026-12-14-cirrus">December 14 Cirrus brief</a>.
+          Start with the <a href="/market-intelligence/2026-12-27-cirrus-cessna-172">December 27 Cirrus and Cessna 172 brief</a>.
           This is the start, and we will only make it better.
         </p>
         <MarketSectionIntro />
