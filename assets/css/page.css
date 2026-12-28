@@ -1019,6 +1019,35 @@ to { opacity: 1; transform: translateY(0); }
 /* Nuxt root — keep layout/a11y tree matching the original body children. */
 #__nuxt { display: contents; }
 
+/* ── pricing ─────────────────────────────────────────── */
+.pricing-section { background: var(--white); padding: 80px 5vw; }
+.pricing-inner { max-width: 1200px; margin: 0 auto; }
+.pricing-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+  margin-top: 2rem;
+}
+.pricing-card {
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-lg);
+  padding: 20px 18px;
+}
+.pricing-name { font-size: 13px; font-weight: 600; letter-spacing: .04em; color: var(--muted); text-transform: uppercase; }
+.pricing-price { font-family: var(--display); font-size: 36px; color: var(--sky); line-height: 1; margin: 8px 0 10px; }
+.pricing-card p { font-size: 14px; color: var(--muted); line-height: 1.5; margin: 0; }
+.pricing-card a { color: var(--sky-light); }
+.market-list .n-lookup-btn {
+  white-space: normal;
+  height: auto;
+  min-height: 38px;
+  max-width: 100%;
+  padding: 10px 16px;
+  text-align: center;
+  justify-content: center;
+}
+
 /* ── market intelligence ─────────────────────────────── */
 .market-hero {
 position: relative;
@@ -1061,6 +1090,11 @@ text-underline-offset: 3px;
 }
 .market-published a:hover { color: var(--accent-light); }
 .market-intro { margin-top: 1.15rem; max-width: 40rem; }
+.market-hero p.market-intro {
+color: rgba(247,245,240,0.82);
+font-size: 16px;
+line-height: 1.65;
+}
 .market-hero .market-intro h2 {
 font-family: var(--display);
 font-size: clamp(26px, 3vw, 36px);

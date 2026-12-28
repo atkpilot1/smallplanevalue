@@ -88,6 +88,11 @@ test.describe('login required', () => {
     await expect(field(pane(page, 'val'), 'Model')).toHaveValue('172S')
     await expect(valuationResult(page)).not.toContainText('AIRCRAFT VALUATION')
 
+    const session = await page.evaluate(() => JSON.parse(localStorage.getItem('spv-auth') || 'null'))
+    const userId = session?.user?.id as string | undefined
+    if (!userId) throw new Error('OTP session had no user id')
+    await setProfile(userId, { credit_balance: 5 })
+
     await submitValuation(page)
   })
 })
@@ -579,8 +584,7 @@ test.describe('valuation counter', () => {
 
     await manageAccountButton(page).click()
     await expect(accountDialog(page).getByLabel('Valuations run')).toHaveText('2')
-    await expect(accountDialog(page).getByLabel('Free remaining')).toHaveText('1')
-    await expect(accountDialog(page).getByLabel('Paid credits')).toHaveText('0')
+    await expect(accountDialog(page).getByLabel('Paid credits')).toHaveText('18')
   })
 
   test('Anthropic 500 does not increment the account counter', async ({ page, consoleGuard }) => {
@@ -614,17 +618,13 @@ test.describe('valuation counter', () => {
 })
 
 test.describe('credit gate', () => {
-  test('three free valuations then the fourth is 402 and skips Anthropic', async ({ page, consoleGuard }) => {
+  test('a signed-in account with no credits is 402 and skips Anthropic', async ({ page, consoleGuard }) => {
     consoleGuard.allow(402)
     const { userId } = await seedAdminSession(page)
+    await setProfile(userId, { valuation_count: 0, credit_balance: 0 })
     await openApp(page)
     await expect(manageAccountButton(page)).toBeVisible({ timeout: 15_000 })
     await fillMidtimeValuation(page)
-
-    await submitValuation(page)
-    await submitValuation(page)
-    await submitValuation(page)
-    expect((await fetchProfile(userId))?.valuation_count).toBe(3)
 
     const before = getAnthropicValuateHits()
     const resP = page.waitForResponse((r) => r.url().includes('/api/valuate') && r.request().method() === 'POST')
@@ -633,17 +633,17 @@ test.describe('credit gate', () => {
     expect(res.status()).toBe(402)
     expect(getAnthropicValuateHits()).toBe(before)
     await expect(paywallDialog(page)).toBeVisible()
-    await expect(paywallDialog(page)).toContainText(/3 free valuations/i)
-    await expect(paywallDialog(page).getByRole('button', { name: '1 valuation — $24' })).toBeVisible()
-    await expect(paywallDialog(page).getByRole('button', { name: '5 valuations — $75' })).toBeVisible()
+    await expect(paywallDialog(page)).toContainText(/\$29\.95/)
+    await expect(paywallDialog(page).getByRole('button', { name: '1 detailed valuation — $29.95' })).toBeVisible()
+    await expect(paywallDialog(page).getByRole('button', { name: '5 detailed valuations — $119.95' })).toBeVisible()
     await expect(valuationResult(page)).not.toContainText('Failed:')
-    expect((await fetchProfile(userId))?.valuation_count).toBe(3)
+    expect((await fetchProfile(userId))?.valuation_count).toBe(0)
   })
 
-  test('Anthropic 500 on the third free does not consume', async ({ page, consoleGuard }) => {
+  test('Anthropic 500 does not consume a paid credit', async ({ page, consoleGuard }) => {
     consoleGuard.allow(502, /Valuation error/)
     const { userId } = await seedAdminSession(page)
-    await setProfile(userId, { valuation_count: 2, credit_balance: 0 })
+    await setProfile(userId, { valuation_count: 0, credit_balance: 1 })
     await openApp(page)
     await expect(manageAccountButton(page)).toBeVisible({ timeout: 15_000 })
 
@@ -651,27 +651,27 @@ test.describe('credit gate', () => {
     await fillMidtimeValuation(page)
     await pane(page, 'val').getByRole('button', { name: 'Get honest valuation' }).click()
     await expect(valuationResult(page)).toContainText('Failed:', { timeout: 20_000 })
-    expect((await fetchProfile(userId))?.valuation_count).toBe(2)
-    expect((await fetchProfile(userId))?.credit_balance ?? 0).toBe(0)
+    expect((await fetchProfile(userId))?.valuation_count).toBe(0)
+    expect((await fetchProfile(userId))?.credit_balance ?? 0).toBe(1)
   })
 
-  test('paid credit is consumed after the free three', async ({ page }) => {
+  test('paid credit is consumed on a successful valuation', async ({ page }) => {
     const { userId } = await seedAdminSession(page)
-    await setProfile(userId, { valuation_count: 3, credit_balance: 1 })
+    await setProfile(userId, { valuation_count: 0, credit_balance: 1 })
     await openApp(page)
     await expect(manageAccountButton(page)).toBeVisible({ timeout: 15_000 })
     await fillMidtimeValuation(page)
     await submitValuation(page)
 
     const profile = await fetchProfile(userId)
-    expect(profile?.valuation_count).toBe(4)
+    expect(profile?.valuation_count).toBe(1)
     expect(profile?.credit_balance).toBe(0)
   })
 
-  test('no paid credits after the free three opens the paywall', async ({ page, consoleGuard }) => {
+  test('no paid credits opens the paywall', async ({ page, consoleGuard }) => {
     consoleGuard.allow(402)
     const { userId } = await seedAdminSession(page)
-    await setProfile(userId, { valuation_count: 3, credit_balance: 0 })
+    await setProfile(userId, { valuation_count: 0, credit_balance: 0 })
     await openApp(page)
     await expect(manageAccountButton(page)).toBeVisible({ timeout: 15_000 })
     await fillMidtimeValuation(page)
@@ -681,26 +681,26 @@ test.describe('credit gate', () => {
     await expect(paywallDialog(page)).toBeVisible()
     await expect(valuationResult(page)).not.toContainText('AIRCRAFT VALUATION')
     expect(getAnthropicValuateHits()).toBe(before)
-    expect((await fetchProfile(userId))?.valuation_count).toBe(3)
+    expect((await fetchProfile(userId))?.valuation_count).toBe(0)
   })
 
-  test('accounts have independent free and paid balances', async ({ page, consoleGuard }) => {
+  test('accounts have independent paid balances', async ({ page, consoleGuard }) => {
     consoleGuard.allow(402)
     const a = await seedAdminSession(page)
-    await setProfile(a.userId, { valuation_count: 3, credit_balance: 1 })
+    await setProfile(a.userId, { valuation_count: 0, credit_balance: 1 })
     await openApp(page)
     await expect(manageAccountButton(page)).toBeVisible({ timeout: 15_000 })
     await fillMidtimeValuation(page)
     await submitValuation(page)
-    expect(await fetchProfile(a.userId)).toMatchObject({ valuation_count: 4, credit_balance: 0 })
+    expect(await fetchProfile(a.userId)).toMatchObject({ valuation_count: 1, credit_balance: 0 })
 
     const b = await signInWithAdminSession(page)
-    await setProfile(b.userId, { valuation_count: 3, credit_balance: 0 })
+    await setProfile(b.userId, { valuation_count: 0, credit_balance: 0 })
     await fillMidtimeValuation(page)
     await pane(page, 'val').getByRole('button', { name: 'Get honest valuation' }).click()
     await expect(paywallDialog(page)).toBeVisible()
-    expect(await fetchProfile(a.userId)).toMatchObject({ valuation_count: 4, credit_balance: 0 })
-    expect(await fetchProfile(b.userId)).toMatchObject({ valuation_count: 3, credit_balance: 0 })
+    expect(await fetchProfile(a.userId)).toMatchObject({ valuation_count: 1, credit_balance: 0 })
+    expect(await fetchProfile(b.userId)).toMatchObject({ valuation_count: 0, credit_balance: 0 })
   })
 })
 

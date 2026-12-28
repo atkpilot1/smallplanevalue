@@ -34,14 +34,14 @@ test.describe('checkout', () => {
 
     await Promise.all([
       page.waitForURL(/checkout\.stripe\.com/, { timeout: 15_000 }),
-      accountDialog(page).getByRole('button', { name: '1 valuation — $24' }).click(),
+      accountDialog(page).getByRole('button', { name: '1 detailed valuation — $29.95' }).click(),
     ])
   })
 
   test('paywall buy pack sends the user toward Stripe Checkout', async ({ page, consoleGuard }) => {
     consoleGuard.allow(402)
     const { userId } = await seedAdminSession(page)
-    await setProfile(userId, { valuation_count: 3, credit_balance: 0 })
+    await setProfile(userId, { valuation_count: 0, credit_balance: 0 })
     await openApp(page)
     await fillMidtimeValuation(page)
     await pane(page, 'val').getByRole('button', { name: 'Get honest valuation' }).click()
@@ -49,7 +49,7 @@ test.describe('checkout', () => {
 
     await Promise.all([
       page.waitForURL(/checkout\.stripe\.com/, { timeout: 15_000 }),
-      paywallDialog(page).getByRole('button', { name: '5 valuations — $75' }).click(),
+      paywallDialog(page).getByRole('button', { name: '5 detailed valuations — $119.95' }).click(),
     ])
   })
 })
@@ -149,9 +149,9 @@ test.describe('webhook', () => {
     expect((await fetchProfile(userId))?.credit_balance ?? 0).toBe(0)
   })
 
-  test('grant then a fourth valuation succeeds', async ({ page, request }) => {
+  test('grant then a paid valuation succeeds', async ({ page, request }) => {
     const { userId } = await seedAdminSession(page)
-    await setProfile(userId, { valuation_count: 3, credit_balance: 0 })
+    await setProfile(userId, { valuation_count: 0, credit_balance: 0 })
     const payload = checkoutCompletedPayload({
       eventId: `evt_${crypto.randomUUID()}`,
       sessionId: `cs_test_${crypto.randomUUID()}`,
@@ -176,13 +176,12 @@ test.describe('webhook', () => {
     expect(getAnthropicValuateHits()).toBe(before + 1)
 
     const profile = await fetchProfile(userId)
-    expect(profile?.valuation_count).toBe(4)
+    expect(profile?.valuation_count).toBe(1)
     expect(profile?.credit_balance).toBe(0)
 
     await manageAccountButton(page).click()
     await expect(accountDialog(page).getByLabel('Paid credits')).toHaveText('0')
-    await expect(accountDialog(page).getByLabel('Free remaining')).toHaveText('0')
-    await expect(accountDialog(page).getByLabel('Valuations run')).toHaveText('4')
+    await expect(accountDialog(page).getByLabel('Valuations run')).toHaveText('1')
   })
 })
 
@@ -295,6 +294,7 @@ test.describe('confirm + return', () => {
     request,
   }) => {
     const { userId, session } = await seedAdminSession(page)
+    await setProfile(userId, { credit_balance: 0 })
     await openApp(page)
     await fillMidtimeValuation(page, { notes: 'Keep me after checkout' })
 
@@ -331,6 +331,49 @@ test.describe('confirm + return', () => {
     await expect(field(pane(page, 'val'), /^notes/i)).toHaveValue('Keep me after cancel')
     await expect(valuationResult(page)).not.toContainText('AIRCRAFT VALUATION')
     await expect(appToast(page)).toContainText(/checkout canceled/i)
+    expect((await fetchProfile(userId))?.credit_balance ?? 0).toBe(20)
+  })
+
+  test('consultation checkout sends the user toward Stripe Checkout', async ({ page }) => {
+    await seedAdminSession(page)
+    await openApp(page, '/consultation')
+    await expect(page.getByRole('heading', { name: /Personal consultation with John Wallace/i })).toBeVisible()
+    await expect(page.getByRole('button', { name: /Personal consultation with John Wallace — \$199/ })).toBeVisible()
+    await Promise.all([
+      page.waitForURL(/checkout\.stripe\.com/, { timeout: 15_000 }),
+      page.getByRole('button', { name: /Personal consultation with John Wallace — \$199/ }).click(),
+    ])
+  })
+
+  test('broker checkout sends the user toward Stripe Checkout', async ({ page }) => {
+    await seedAdminSession(page)
+    await openApp(page, '/brokers')
+    await expect(page.getByRole('heading', { name: /Broker professional subscription/i })).toBeVisible()
+    await expect(page.getByText('$149/month · founding member')).toBeVisible()
+    await expect(page.getByText(/founding member \$99\/month/)).toBeVisible()
+    await Promise.all([
+      page.waitForURL(/checkout\.stripe\.com/, { timeout: 15_000 }),
+      page.getByRole('button', { name: /Broker professional subscription — founding \$99\/month/ }).click(),
+    ])
+  })
+
+  test('consultation webhook does not grant valuation credits', async ({ request }) => {
+    const { userId } = await createAdminSession()
+    const payload = checkoutCompletedPayload({
+      eventId: `evt_${crypto.randomUUID()}`,
+      sessionId: `cs_test_${crypto.randomUUID()}`,
+      userId,
+      credits: 0,
+      sku: 'consultation',
+    })
+    const res = await request.post('/api/stripe/webhook', {
+      headers: {
+        'content-type': 'application/json',
+        'stripe-signature': signStripeWebhook(payload),
+      },
+      data: payload,
+    })
+    expect(res.ok()).toBeTruthy()
     expect((await fetchProfile(userId))?.credit_balance ?? 0).toBe(0)
   })
 })

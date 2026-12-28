@@ -17,7 +17,7 @@
       <h2 id="login-title">Sign in</h2>
       <p id="login-lead" class="auth-dialog-lead">
         {{ mode === 'access'
-          ? 'Enter the owner code or the beta code. This browser stays signed in for 30 days.'
+          ? 'Enter the owner access code. This browser stays signed in for 30 days.'
           : 'Enter your email and we’ll send a 6-digit code. No password needed.' }}
       </p>
 

@@ -285,6 +285,10 @@ export async function fetchProfile(userId: string) {
   return rows[0] ?? null
 }
 
+export async function grantTestCredits(userId: string, credits = 20) {
+  await setProfile(userId, { credit_balance: credits })
+}
+
 export async function setProfile(
   userId: string,
   fields: { valuation_count?: number; credit_balance?: number },

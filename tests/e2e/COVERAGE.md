@@ -20,7 +20,7 @@ Deterministic valuation dollars are pinned to the mocked AI baseline (`$320,000`
 - [x] **Sign In** opens a dialog; Close and Escape dismiss it
 - [x] Sign In dialog shows **Use an access code.** under **Send code**, and email sign-in stays available
 - [x] Empty / invalid email stay on the email step with an error
-- [x] Full OTP: Mailpit code → **Manage Account**, account popup shows email, **Free remaining** `3`, **Paid credits** `0`, **Valuations run** `0`, buy buttons, reload keeps session, **Sign out** returns **Sign In**
+- [x] Full OTP: Mailpit code → **Manage Account**, account popup shows email, **Paid credits** `0`, **Valuations run** `0`, buy buttons, reload keeps session, **Sign out** returns **Sign In**
 - [x] Bad OTP stays logged out and shows an error
 - [x] **Use a different email** returns to the email step
 - [x] Signing in as a second account replaces the previous session
@@ -77,14 +77,14 @@ Deterministic valuation dollars are pinned to the mocked AI baseline (`$320,000`
 - [x] Empty make/model alerts the user
 - [x] Anthropic 500 surfaces a valuation failure in the UI
 - [x] Successful valuation writes `spv_client_id` and a `usage_events` row with `user_id`
-- [x] Successful valuations increment `profiles.valuation_count` (1 then 2); account popup shows **Valuations run**, **Free remaining**, **Paid credits**
+- [x] Successful valuations increment `profiles.valuation_count` (1 then 2); account popup shows **Valuations run** and **Paid credits**
 - [x] Anthropic 500 does not increment `profiles.valuation_count`
 - [x] Two accounts have independent `profiles.valuation_count` values
-- [x] Three free valuations then the fourth is 402 `credits_required`; paywall opens; Anthropic is not called
-- [x] Anthropic 500 on the third free does not consume a slot
-- [x] `valuation_count = 3`, `credit_balance = 1` succeeds and consumes the paid credit
-- [x] `valuation_count = 3`, `credit_balance = 0` opens the paywall and does not call Anthropic
-- [x] Two accounts have independent free + paid balances
+- [x] Signed-in account with no credits is 402 `credits_required`; paywall opens; Anthropic is not called
+- [x] Anthropic 500 does not consume a paid credit
+- [x] `credit_balance = 1` succeeds and consumes the paid credit
+- [x] `credit_balance = 0` opens the paywall and does not call Anthropic
+- [x] Two accounts have independent paid balances
 - [x] Lookup `172SP` then value: engine TBO note + fresh-engine adj uses IO-360 overhaul ($18k)
 - [x] Engine life bar appears after entering SMOH (`GET /api/engine-tbo`)
 - [x] Valuation form persists to `spv_valuation_form`; reload restores fields, avionics, and lookup engine
@@ -94,8 +94,8 @@ Deterministic valuation dollars are pinned to the mocked AI baseline (`$320,000`
 
 ## Stripe Checkout (mocked `api.stripe.com` + signed webhooks)
 
-- [x] Account **1 valuation — $24** creates a Checkout Session and navigates toward `checkout.stripe.com`
-- [x] Paywall **5 valuations — $75** does the same
+- [x] Account **1 detailed valuation — $29.95** creates a Checkout Session and navigates toward `checkout.stripe.com`
+- [x] Paywall **5 detailed valuations — $119.95** does the same
 - [x] Signed `checkout.session.completed` grants `credit_balance`
 - [x] Same `event_id` / `session_id` is idempotent
 - [x] Webhook for user B does not credit A
@@ -104,6 +104,9 @@ Deterministic valuation dollars are pinned to the mocked AI baseline (`$320,000`
 - [x] `POST /api/stripe/confirm` grants a paid mocked session
 - [x] Success URL return confirms credits, keeps the form, and does not auto-submit
 - [x] Cancel URL return (`/?tab=val&paid=0`) keeps the form, shows a canceled note, does not grant credits, and does not auto-submit
+- [x] Consultation **Personal consultation with John Wallace — $199** creates a Checkout Session
+- [x] Broker checkout uses the founding **$99/month** button while founding slots remain
+- [x] Consultation webhook does not grant valuation credits
 - [x] Confirm of another account’s session is 403 and does not grant
 - [x] Unpaid session does not grant via confirm or webhook
 - [x] Webhook then confirm on the same session grants once

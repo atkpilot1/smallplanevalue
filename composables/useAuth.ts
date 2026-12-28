@@ -1,12 +1,11 @@
 import type { User } from '@supabase/supabase-js'
-import { FREE_VALUATIONS, freeRemaining as freeRemainingOf } from '~/utils/credits'
 import { STATE } from '~/utils/stateKeys'
 import { useToast } from '~/composables/useToast'
 
 export type AuthDialog = 'login' | 'account' | 'paywall' | null
 export type AuthStep = 'email' | 'code'
-export type CheckoutSku = 'single' | 'pack'
-export type AccessRole = 'owner' | 'beta'
+export type CheckoutSku = 'single' | 'pack' | 'consultation' | 'broker'
+export type AccessRole = 'owner'
 
 function isEmail(value: string) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)
@@ -26,10 +25,8 @@ export function useAuth() {
   const checkoutBusy = useState(STATE.authCheckoutBusy, () => false)
   const checkoutError = useState(STATE.authCheckoutError, () => '')
   const accessRole = useState<AccessRole | null>(STATE.authAccessRole, () => null)
-
-  const freeRemaining = computed(() =>
-    freeRemainingOf({ valuation_count: valuationCount.value, credit_balance: creditBalance.value }),
-  )
+  const brokerActive = useState('auth-broker-active', () => false)
+  const brokerReportsRemaining = useState('auth-broker-reports-remaining', () => 0)
 
   async function init() {
     if (!import.meta.client || ready.value) return
@@ -48,7 +45,7 @@ export function useAuth() {
     try {
       const res = await fetch('/api/access-code')
       const data = await res.json().catch(() => ({})) as { role?: string }
-      accessRole.value = data.role === 'owner' || data.role === 'beta' ? data.role : null
+      accessRole.value = data.role === 'owner' ? data.role : null
     } catch {
       accessRole.value = null
     }
@@ -64,7 +61,7 @@ export function useAuth() {
     error.value = ''
     try {
       const data = await apiPost<{ role?: string }>('/api/access-code', { code: trimmed })
-      if (data.role !== 'owner' && data.role !== 'beta') {
+      if (data.role !== 'owner') {
         error.value = 'That code is not valid.'
         return false
       }
@@ -104,6 +101,8 @@ export function useAuth() {
     if (!import.meta.client || !user.value) {
       valuationCount.value = 0
       creditBalance.value = 0
+      brokerActive.value = false
+      brokerReportsRemaining.value = 0
       return
     }
     const { data } = await useSupabase()
@@ -113,6 +112,21 @@ export function useAuth() {
       .maybeSingle()
     valuationCount.value = data?.valuation_count ?? 0
     creditBalance.value = data?.credit_balance ?? 0
+    try {
+      const accessToken = await getAccessToken()
+      if (!accessToken) return
+      const status = await $fetch<{
+        active?: boolean
+        reports_remaining?: number
+      }>('/api/broker-status', {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      })
+      brokerActive.value = status.active === true
+      brokerReportsRemaining.value = status.reports_remaining ?? 0
+    } catch {
+      brokerActive.value = false
+      brokerReportsRemaining.value = 0
+    }
   }
 
   function closeDialog() {
@@ -230,7 +244,14 @@ export function useAuth() {
       return
     }
     if (params.get('paid') !== '1') return
-    toast('Credits added. Click Get honest valuation to continue.', { variant: 'success' })
+    const path = import.meta.client ? location.pathname : '/'
+    if (path.startsWith('/consultation')) {
+      toast('Consultation payment received.', { variant: 'success' })
+    } else if (path.startsWith('/brokers')) {
+      toast('Broker subscription started.', { variant: 'success' })
+    } else {
+      toast('Credits added. Click Get honest valuation to continue.', { variant: 'success' })
+    }
     const sessionId = params.get('session_id')
     if (sessionId) void confirmCheckout(sessionId)
   }
@@ -245,6 +266,8 @@ export function useAuth() {
     await useSupabase().auth.signOut()
     valuationCount.value = 0
     creditBalance.value = 0
+    brokerActive.value = false
+    brokerReportsRemaining.value = 0
     closeDialog()
   }
 
@@ -259,11 +282,11 @@ export function useAuth() {
     step,
     valuationCount,
     creditBalance,
-    freeRemaining,
-    freeAllowance: FREE_VALUATIONS,
     checkoutBusy,
     checkoutError,
     accessRole,
+    brokerActive,
+    brokerReportsRemaining,
     init,
     redeemAccessCode,
     openLogin,

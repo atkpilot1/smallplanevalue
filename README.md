@@ -19,7 +19,7 @@ cp .env.example .env
 
 Add `ANTHROPIC_API_KEY` to `.env`. The Supabase URL and anon key in `.env.example` are the public local defaults.
 
-Stripe env vars are **required at process start** (`nuxt dev` and the production server exit if they are missing). For local UI work, copy the placeholders from `.env.test`. Real Stripe test keys and Price IDs are only needed to click through hosted Checkout.
+Stripe env vars are **required at process start** (`nuxt dev` and the production server exit if they are missing). For local UI work, copy the placeholders from `.env.test`. Real Stripe test keys and Price IDs are only needed to click through hosted Checkout. Live price IDs, including the ones still missing, are listed in [docs/stripe-price-ids.md](docs/stripe-price-ids.md). Do not invent IDs.
 
 ```bash
 npm run db:start
