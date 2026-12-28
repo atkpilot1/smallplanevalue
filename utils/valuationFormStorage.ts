@@ -29,6 +29,8 @@ export type ValuationFormSnapshot = {
   logbooks: string
   damage: string
   avionicsPackage: string
+  installYear: string
+  installQuality: string
   notes: string
   avChecked: Record<string, boolean>
   avQty: Record<string, string>
@@ -84,6 +86,8 @@ export function emptyValuationForm(): ValuationFormSnapshot {
     logbooks: '',
     damage: '',
     avionicsPackage: '',
+    installYear: '',
+    installQuality: 'Unknown',
     notes: '',
     avChecked: emptyAvChecked(),
     avQty: emptyAvQty(),
