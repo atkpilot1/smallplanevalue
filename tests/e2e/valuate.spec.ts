@@ -214,7 +214,7 @@ test('avionics panel is prominent and required before valuation', async ({ page 
   await expect(field(form, 'Install year')).toBeVisible()
   await expect(field(form, 'Install quality')).toBeVisible()
   await expect(field(form, 'Avionics panel')).toHaveValue('')
-  await panel.getByRole('button', { name: 'Steam / round-gauge' }).click()
+  await panel.getByRole('button', { name: 'Steam / round-gauge', exact: true }).click()
   await expect(field(form, 'Avionics panel')).toHaveValue('Steam / round-gauge (basic)')
   await panel.getByRole('button', { name: 'Enlarge Steam / round-gauge photo' }).click()
   const modal = page.getByTestId('avionics-photo-modal')
