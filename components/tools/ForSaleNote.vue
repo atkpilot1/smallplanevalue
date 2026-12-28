@@ -11,7 +11,7 @@
     </template>
     <template v-else>
       None like this {{ summary.label }} are for sale.
-      <span v-if="summary.syncedAtLabel" class="for-sale-meta">Catalog as of {{ summary.syncedAtLabel }}.</span>
+      <span class="for-sale-meta">Data updated weekly.</span>
     </template>
   </div>
 </template>
@@ -32,7 +32,7 @@ const meta = computed(() => {
   if (summary.pricedCount !== summary.count) {
     parts.push(`${summary.pricedCount.toLocaleString('en-US')} list an asking price.`)
   }
-  if (summary.syncedAtLabel) parts.push(`Catalog as of ${summary.syncedAtLabel}.`)
+  parts.push('Data updated weekly.')
   return parts.join(' ')
 })
 </script>
