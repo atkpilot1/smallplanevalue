@@ -19,6 +19,8 @@ export const STATE = {
   pendingLookup: 'pending-lookup',
   nnumber: 'nn',
   compsModel: 'c-model',
+  compsYear: 'c-year',
+  compsCatalogOpen: 'c-catalog-open',
   clMake: 'cl-make',
   clModel: 'cl-model',
   clYear: 'cl-year',

@@ -1,19 +1,30 @@
 <template>
-  <div v-if="summary" class="for-sale-note" :data-testid="testId || null">
-    <template v-if="summary.count > 0">
-      <strong>{{ summary.count.toLocaleString('en-US') }}</strong>
-      {{ summary.label }} {{ summary.count === 1 ? 'is' : 'are' }} for sale.
-      <template v-if="summary.sameYearCount">
-        {{ summary.sameYearCount.toLocaleString('en-US') }}
-        {{ summary.sameYearCount === 1 ? 'is' : 'are' }} listed as {{ year }}.
-      </template>
+  <component
+    :is="prominent ? 'button' : 'div'"
+    v-if="prominent || summary"
+    class="for-sale-note"
+    :class="{ 'for-sale-note-top': prominent, 'for-sale-note-open': prominent }"
+    :data-testid="testId || null"
+    :type="prominent ? 'button' : undefined"
+    @click="prominent ? $emit('open') : undefined"
+  >
+    <p v-if="prominent" class="for-sale-lead"><strong>Market listings are free.</strong></p>
+    <template v-if="summary">
+      <p v-if="summary.count > 0" class="for-sale-copy">
+        <strong>{{ summary.count.toLocaleString('en-US') }}</strong>
+        {{ summary.label }} {{ summary.count === 1 ? 'is' : 'are' }} for sale.
+        <template v-if="summary.sameYearCount">
+          <strong>{{ summary.sameYearCount.toLocaleString('en-US') }}</strong>
+          listed as {{ year }}<template v-if="summary.sameYearAvgAsk">, average asking {{ usd(summary.sameYearAvgAsk) }}</template>.
+        </template>
+      </p>
+      <p v-else class="for-sale-copy">
+        None like this {{ summary.label }} are for sale.
+      </p>
       <span v-if="meta" class="for-sale-meta">{{ meta }}</span>
     </template>
-    <template v-else>
-      None like this {{ summary.label }} are for sale.
-      <span class="for-sale-meta">Data updated weekly.</span>
-    </template>
-  </div>
+    <p v-if="prominent" class="for-sale-open-hint">Open matching listings and asking prices</p>
+  </component>
 </template>
 
 <script setup lang="ts">
@@ -23,13 +34,22 @@ const props = defineProps<{
   summary: ForSaleCount | null
   year?: string
   testId?: string
+  prominent?: boolean
 }>()
+
+defineEmits<{
+  open: []
+}>()
+
+function usd(n: number) {
+  return '$' + Math.round(n).toLocaleString('en-US')
+}
 
 const meta = computed(() => {
   const summary = props.summary
-  if (!summary || summary.count < 1) return ''
+  if (!summary) return ''
   const parts: string[] = []
-  if (summary.pricedCount !== summary.count) {
+  if (summary.count > 0 && summary.pricedCount !== summary.count) {
     parts.push(`${summary.pricedCount.toLocaleString('en-US')} list an asking price.`)
   }
   parts.push('Data updated weekly.')

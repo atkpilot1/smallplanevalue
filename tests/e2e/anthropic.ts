@@ -63,7 +63,7 @@ export const cirrusListingFixture = {
   propHrsR: null,
   condition: 'Used',
   cosmetics: 'Average',
-  avionics: ['IFR'],
+  avionics: ['IFR', 'TAWS'],
   notes: 'Annual inspection completed June 2026',
   annualMonth: null,
   annualYear: null,
@@ -195,7 +195,12 @@ export async function mockAnthropic(backendMocks: BackendMocks) {
 
     let payload: unknown = {}
     if (prompt.includes('Parse this aircraft listing')) {
-      payload = /N423SR|SR22-G3 TURBO/i.test(prompt) ? cirrusListingFixture : listingFixture
+      const marker = prompt.includes('LISTING:\\n') ? 'LISTING:\\n' : 'LISTING:\n'
+      const listing = prompt.includes(marker) ? prompt.slice(prompt.indexOf(marker) + marker.length) : ''
+      if (/N423SR|SR22-G3 TURBO/i.test(prompt)) payload = cirrusListingFixture
+      else if (/\bTAWS\b|terrain awareness|terrain avoidance/i.test(listing)) {
+        payload = { ...listingFixture, avionics: ['Garmin G1000', 'TAWS'] }
+      } else payload = listingFixture
     }
     else if (prompt.includes('Parse this aircraft sale')) payload = saleFixture
     else if (prompt.includes('expert aircraft appraiser')) payload = valuationFixture

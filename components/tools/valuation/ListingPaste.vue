@@ -107,7 +107,7 @@ async function parseListing() {
     if (image.value) body.image = { mediaType: image.value.mediaType, data: image.value.data }
     const d = await apiPost<ParsedListing>('/api/parse-listing', body)
     val.resetForm()
-    val.applyParsedListing(d)
+    val.applyParsedListing(d, txt)
     await val.refreshEngineLife()
   } catch (e) {
     console.error('Parse failed:', e)

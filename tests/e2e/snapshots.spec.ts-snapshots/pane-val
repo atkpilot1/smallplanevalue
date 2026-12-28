@@ -1,4 +1,8 @@
 - tabpanel "Get valuation":
+  - button "Market listings are free. Open matching listings and asking prices":
+    - paragraph:
+      - strong: Market listings are free.
+    - paragraph: Open matching listings and asking prices
   - text: PASTE A LISTING (optional)
   - paragraph: Paste the text, or paste, drop, or upload a screenshot of the listing.
   - textbox "Paste a listing":
@@ -92,7 +96,8 @@
     - option "None — clean, verified"
     - option "Repaired — minor, documented"
     - option "Repaired — major (spar/firewall/prop strike)"
-  - text: AVIONICS PANEL
+  - strong: AVIONICS PANEL
+  - paragraph: Avionics is key to the valuation. The dropdown is the general panel. The itemized choices are for a more precise valuation.
   - combobox "AVIONICS PANEL":
     - option "Select a panel type…" [selected]
     - option "Steam / round-gauge (basic)"
@@ -103,6 +108,7 @@
     - option /Single glass upgrade — Aspen \/ G5 \/ GI \d+/
     - option "Modern Garmin suite — GTN + glass + GFC autopilot"
     - option "Full glass + autopilot — latest Garmin suite"
+  - group: ▶ AVIONICS — itemize for precision optional — overrides panel above
   - paragraph: Comfort and safety options — always counted in your valuation when checked.
   - text: COMFORT & ENVIRONMENT
   - checkbox "Air conditioning (factory or STC)"
@@ -118,9 +124,7 @@
   - checkbox "Synthetic vision (add-on or retrofit — skip if G1000 NXi / Perspective+)"
   - text: Synthetic vision (add-on or retrofit — skip if G1000 NXi / Perspective+) PEDIGREE & AWARDS
   - checkbox "Oshkosh / EAA AirVenture award winner (strongest on experimental/homebuilt)"
-  - text: Oshkosh / EAA AirVenture award winner (strongest on experimental/homebuilt)
-  - group: ▶ AVIONICS — itemize for precision optional — overrides panel above
-  - text: NOTES (damage history, engine OH type, storage, special equipment)
+  - text: Oshkosh / EAA AirVenture award winner (strongest on experimental/homebuilt) NOTES (damage history, engine OH type, storage, special equipment)
   - textbox "NOTES (damage history, engine OH type, storage, special equipment)":
     - /placeholder: No damage history, all logs since new, hangared, factory reman engines at 200 SMOH, RAM conversion...
   - button " Get honest valuation"

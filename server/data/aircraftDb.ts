@@ -19,7 +19,7 @@
  * --------------------------------------------------------------------------
  */
 import Fuse from 'fuse.js'
-import type { ForSaleCount } from '../../types/app'
+import type { ForSaleCount, ForSaleListing, ForSaleListings } from '../../types/app'
 import rawDb from './aircraft-db.json'
 import {
   isCirrusAircraft,
@@ -435,7 +435,13 @@ interface SaleListing {
   tokens: Set<string>
   forSale: boolean
   priced: boolean
+  askingPrice: number | null
   year: number | null
+  title: string
+  makeModel: string | null
+  location: string | null
+  totalTime: string | null
+  url: string | null
 }
 
 interface SeriesBucket {
@@ -554,13 +560,20 @@ function saleListings(): SaleListing[] {
   for (const [id, raw] of Object.entries(listings)) {
     const group = (raw.modelGroup || '').trim()
     const identity = [listingMakeModel(raw), raw.title, raw.modelGroup].filter(Boolean).join(' ')
+    const askingPrice = parseAskingPrice(raw)
     sales.push({
       id: raw.listingId || id,
       group,
       tokens: new Set(tokenize(identity)),
       forSale: isForSaleStatus(raw.saleStatus),
-      priced: parseAskingPrice(raw) != null,
+      priced: askingPrice != null,
+      askingPrice,
       year: typeof raw.year === 'number' ? raw.year : null,
+      title: (raw.title || listingMakeModel(raw) || group || 'Aircraft listing').trim(),
+      makeModel: listingMakeModel(raw),
+      location: listingLocation(raw),
+      totalTime: listingTotalTime(raw),
+      url: raw.url ?? null,
     })
   }
   _sales = sales
@@ -596,27 +609,27 @@ function queryFlags(modelTokens: string[]): { turbo: boolean; pressurized: boole
   return { turbo, pressurized }
 }
 
-export function countForSale(input: {
+function parseSaleYear(year: number | null | undefined): number | null {
+  return typeof year === 'number' && year >= 1930 && year <= 2100 ? year : null
+}
+
+function matchForSale(input: {
   make?: string
   model?: string
   year?: number | null
-}): ForSaleCount {
+}): {
+  listings: SaleListing[]
+  series: string[]
+  label: string
+  year: number | null
+  queryLabel: string
+} {
   const make = (input.make || '').trim()
   const model = (input.model || '').trim()
   const { makeTokens, modelTokens } = partitionQuery(make, model)
-  const year =
-    typeof input.year === 'number' && input.year >= 1930 && input.year <= 2100 ? input.year : null
-  const syncedAtLabel = formatSyncLabel(catalogSyncCompletedAt((rawDb as RawDb).meta))
+  const year = parseSaleYear(input.year)
   const queryLabel = [make, model].filter(Boolean).join(' ').trim() || 'this aircraft'
-
-  const empty = {
-    count: 0,
-    pricedCount: 0,
-    sameYearCount: year == null ? null : 0,
-    series: [] as string[],
-    label: queryLabel,
-    syncedAtLabel,
-  }
+  const empty = { listings: [] as SaleListing[], series: [] as string[], label: queryLabel, year, queryLabel }
   if (!modelTokens.length) return empty
 
   const modelCodes: string[] = []
@@ -700,11 +713,84 @@ export function countForSale(input: {
   const listings = [...matched.values()]
   const series = chosen.map((c) => c.bucket.name)
   return {
-    count: listings.length,
-    pricedCount: listings.filter((l) => l.priced).length,
-    sameYearCount: year == null ? null : listings.filter((l) => l.year === year).length,
+    listings,
     series,
     label: series.length ? labelFromGroups(series) : queryLabel,
+    year,
+    queryLabel,
+  }
+}
+
+export function countForSale(input: {
+  make?: string
+  model?: string
+  year?: number | null
+}): ForSaleCount {
+  const syncedAtLabel = formatSyncLabel(catalogSyncCompletedAt((rawDb as RawDb).meta))
+  const matched = matchForSale(input)
+  const year = matched.year
+  const empty = {
+    count: 0,
+    pricedCount: 0,
+    sameYearCount: year == null ? null : 0,
+    sameYearAvgAsk: null,
+    series: [] as string[],
+    label: matched.queryLabel,
     syncedAtLabel,
+  }
+  if (!matched.listings.length) return empty
+
+  const listings = matched.listings
+  const sameYear = year == null ? [] : listings.filter((l) => l.year === year)
+  const sameYearPrices = sameYear
+    .map((l) => l.askingPrice)
+    .filter((price): price is number => price != null)
+  return {
+    count: listings.length,
+    pricedCount: listings.filter((l) => l.priced).length,
+    sameYearCount: year == null ? null : sameYear.length,
+    sameYearAvgAsk:
+      sameYearPrices.length === 0
+        ? null
+        : Math.round(sameYearPrices.reduce((sum, price) => sum + price, 0) / sameYearPrices.length),
+    series: matched.series,
+    label: matched.label,
+    syncedAtLabel,
+  }
+}
+
+function toForSaleListing(listing: SaleListing): ForSaleListing {
+  return {
+    id: listing.id,
+    year: listing.year,
+    title: listing.title,
+    makeModel: listing.makeModel,
+    askingPrice: listing.askingPrice,
+    location: listing.location,
+    totalTime: listing.totalTime,
+    url: listing.url,
+  }
+}
+
+/** Matching for-sale catalog rows. When a year is given, only that year is returned. */
+export function listForSale(input: {
+  make?: string
+  model?: string
+  year?: number | null
+}): ForSaleListings {
+  const matched = matchForSale(input)
+  const year = matched.year
+  const rows = (year == null ? matched.listings : matched.listings.filter((l) => l.year === year))
+    .slice()
+    .sort((a, b) => {
+      const yearDelta = (b.year || 0) - (a.year || 0)
+      if (yearDelta) return yearDelta
+      return (b.askingPrice || 0) - (a.askingPrice || 0)
+    })
+  return {
+    label: matched.label,
+    year,
+    count: rows.length,
+    listings: rows.map(toForSaleListing),
   }
 }

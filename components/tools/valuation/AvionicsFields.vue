@@ -1,17 +1,23 @@
 <template>
-  <div class="form-group">
-    <label for="v-avionics-package">AVIONICS PANEL</label>
-    <select id="v-avionics-package" v-model="avionicsPackage">
-      <option value="">Select a panel type…</option>
-      <option value="Steam / round-gauge (basic)">Steam / round-gauge (basic)</option>
-      <option value="Basic IFR (GPS + ADS-B)">Basic IFR — WAAS GPS + ADS-B</option>
-      <option value="Avidyne Entegra">Avidyne Entegra — 2003–2007 factory; 2008 if still Entegra</option>
-      <option value="Factory avionics plus ADS-B">Factory avionics plus ADS-B — 2007 Entegra, dual GNS 430W, S-TEC 55X</option>
-      <option value="Factory Cirrus Perspective plus ADS-B">Factory Cirrus Perspective plus ADS-B — 2008 option, 2009–2016 standard</option>
-      <option value="Single glass upgrade (Aspen / G5 / GI 275)">Single glass upgrade — Aspen / G5 / GI 275</option>
-      <option value="Modern Garmin suite (GTN + glass + GFC autopilot)">Modern Garmin suite — GTN + glass + GFC autopilot</option>
-      <option value="Full glass + autopilot (latest Garmin suite)">Full glass + autopilot — latest Garmin suite</option>
-    </select>
+  <div class="avionics-panel-callout" data-testid="avionics-panel">
+    <div class="form-group">
+      <label for="v-avionics-package"><strong>AVIONICS PANEL</strong></label>
+      <p class="avionics-panel-note">
+        Avionics is key to the valuation. The dropdown is the general panel. The itemized choices are for a more precise valuation.
+      </p>
+      <select id="v-avionics-package" v-model="avionicsPackage" required>
+        <option value="">Select a panel type…</option>
+        <option value="Steam / round-gauge (basic)">Steam / round-gauge (basic)</option>
+        <option value="Basic IFR (GPS + ADS-B)">Basic IFR — WAAS GPS + ADS-B</option>
+        <option value="Avidyne Entegra">Avidyne Entegra — 2003–2007 factory; 2008 if still Entegra</option>
+        <option value="Factory avionics plus ADS-B">Factory avionics plus ADS-B — 2007 Entegra, dual GNS 430W, S-TEC 55X</option>
+        <option value="Factory Cirrus Perspective plus ADS-B">Factory Cirrus Perspective plus ADS-B — 2008 option, 2009–2016 standard</option>
+        <option value="Single glass upgrade (Aspen / G5 / GI 275)">Single glass upgrade — Aspen / G5 / GI 275</option>
+        <option value="Modern Garmin suite (GTN + glass + GFC autopilot)">Modern Garmin suite — GTN + glass + GFC autopilot</option>
+        <option value="Full glass + autopilot (latest Garmin suite)">Full glass + autopilot — latest Garmin suite</option>
+      </select>
+    </div>
+    <AvionicsItemize />
   </div>
 
   <div class="equip-prominent">

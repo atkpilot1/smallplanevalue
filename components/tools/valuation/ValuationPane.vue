@@ -7,14 +7,19 @@
     data-testid="pane-val"
     aria-labelledby="tab-btn-val"
   >
+    <ForSaleNote
+      :summary="forSale"
+      :year="year"
+      prominent
+      test-id="for-sale-count"
+      @open="openMarketListings"
+    />
     <ListingPaste />
     <div style="font-size:11px;color:var(--muted);text-align:center;margin-bottom:12px">or enter details manually</div>
     <IdentityFields />
-    <ForSaleNote :summary="forSale" :year="year" test-id="for-sale-count" />
     <EngineTimes />
     <ConditionFields />
     <AvionicsFields />
-    <AvionicsItemize />
     <div class="form-group" style="margin-bottom:0">
       <label for="v-notes">NOTES (damage history, engine OH type, storage, special equipment)</label>
       <textarea id="v-notes" v-model="notes" placeholder="No damage history, all logs since new, hangared, factory reman engines at 200 SMOH, RAM conversion..."></textarea>
@@ -46,7 +51,8 @@ import { getOrCreateClientId, getValuationEmail } from '~/composables/useClientI
 import { trackEvent } from '~/composables/useAnalytics'
 import { VALUATION_PRICE_NOTE } from '~/utils/valuationPricing'
 
-const { activeTab } = useToolsTab()
+const { activeTab, switchTab } = useToolsTab()
+const { openCatalog } = useCompsForm()
 const { openLogin, openPaywall, getAccessToken, accessRole } = useAuth()
 const valuationNote = computed(() => {
   if (accessRole.value === 'owner') {
@@ -57,6 +63,12 @@ const valuationNote = computed(() => {
 const val = useValuationForm()
 const notes = val.notes
 const year = val.year
+
+function openMarketListings() {
+  const id = val.identity()
+  openCatalog(id.make, id.model, String(val.year.value ?? ''))
+  switchTab('comps')
+}
 const { summary: forSale, lookup: lookupForSale } = useForSaleLookup('valuation')
 
 watch(
@@ -100,6 +112,13 @@ async function doValuation() {
   const id = val.identity()
   if (!id.make || !id.model) {
     alert('Enter make and model.')
+    return
+  }
+  if (!val.avionicsPackage.value) {
+    alert('Select an avionics panel.')
+    const panel = document.getElementById('v-avionics-package')
+    panel?.scrollIntoView({ block: 'center' })
+    panel?.focus()
     return
   }
 

@@ -152,7 +152,10 @@ export async function fillValuation(
   if (fields.outOfAnnual) await form.getByRole('checkbox', { name: 'Out of annual' }).check()
   if (fields.logbooks) await field(form, 'Logbooks').selectOption(fields.logbooks)
   if (fields.damage) await field(form, 'Damage history').selectOption(fields.damage)
-  if (fields.avionicsPackage) await field(form, 'Avionics panel').selectOption(fields.avionicsPackage)
+  // Steam adds $0, matching the previous empty-panel baseline.
+  await field(form, 'Avionics panel').selectOption(
+    fields.avionicsPackage || 'Steam / round-gauge (basic)',
+  )
   if (fields.conversion) await field(form, /engine conversion/i).fill(fields.conversion)
   if (fields.asking) await field(form, 'Asking price ($)').fill(fields.asking)
   if (fields.notes) await field(form, /^notes/i).fill(fields.notes)
@@ -213,6 +216,13 @@ export async function prepareSnapshot(page: Page) {
       document.fonts.load('700 72px "Bebas Neue"'),
       document.fonts.load('16px "DM Mono"'),
     ])
+    const tablerFaces = [...document.fonts].filter(
+      (face) => face.family.replace(/['"]/g, '') === 'tabler-icons',
+    )
+    await Promise.all(tablerFaces.map((face) => face.load()))
+    if (!tablerFaces.some((face) => face.status === 'loaded')) {
+      throw new Error('Tabler icon font failed to load')
+    }
     await Promise.all(
       Array.from(document.images).map((img) =>
         img.complete

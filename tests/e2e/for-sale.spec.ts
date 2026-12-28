@@ -1,5 +1,5 @@
 import { test, expect } from './fixtures'
-import { expectAlert, field, openApp, openTab, pane } from './helpers'
+import { expectAlert, field, openApp, openTab, pane, tab } from './helpers'
 
 const TINY_PNG = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
@@ -19,6 +19,7 @@ test('catalog count is the Trade-A-Plane series, not an invented number', async 
   expect(body.count).toBe(265)
   expect(body.pricedCount).toBe(181)
   expect(body.sameYearCount).toBe(1)
+  expect(body.sameYearAvgAsk).toBeGreaterThan(0)
   expect(body.series).toEqual(['CESSNA 172 SERIES'])
   expect(body.label).toBe('Cessna 172')
 
@@ -51,6 +52,7 @@ test('valuation form shows how many similar aircraft are for sale', async ({ pag
   await field(form, 'Make').fill('Cessna')
   await field(form, 'Model').fill('172S')
   const note = form.getByTestId('for-sale-count')
+  await expect(note).toContainText('Market listings are free', { timeout: 10_000 })
   await expect(note).toContainText('265', { timeout: 10_000 })
   await expect(note).toContainText('Cessna 172 are for sale')
   await expect(note).not.toContainText(/Trade-A-Plane|Controller|Barnstormers/i)
@@ -58,7 +60,8 @@ test('valuation form shows how many similar aircraft are for sale', async ({ pag
   await expect(note).toContainText('Data updated weekly')
   await expect(note).not.toContainText(/Catalog as of|June 8, 2026/i)
   await field(form, 'Year').fill('2004')
-  await expect(note).toContainText('1 is listed as 2004')
+  await expect(note).toContainText('1 listed as 2004')
+  await expect(note).toContainText(/average asking \$[\d,]+/)
 })
 
 test('for-sale note still says data is updated weekly when none match', async ({ page }) => {
@@ -67,6 +70,7 @@ test('for-sale note still says data is updated weekly when none match', async ({
   await field(form, 'Make').fill('Cessna')
   await field(form, 'Model').fill('Notaplane')
   const note = form.getByTestId('for-sale-count')
+  await expect(note).toContainText('Market listings are free', { timeout: 10_000 })
   await expect(note).toContainText('None like this', { timeout: 10_000 })
   await expect(note).toContainText('are for sale')
   await expect(note).toContainText('Data updated weekly')
@@ -81,12 +85,64 @@ test('valuation for-sale note keeps the count and says data is updated weekly', 
   await field(form, 'Model').fill('SR22-G3 TURBO')
   await field(form, 'Year').fill('2007')
   const note = form.getByTestId('for-sale-count')
+  await expect(note).toContainText('Market listings are free', { timeout: 10_000 })
   await expect(note).toContainText('86', { timeout: 10_000 })
   await expect(note).toContainText('are for sale')
-  await expect(note).toContainText('19 are listed as 2007')
+  await expect(note).toContainText('19 listed as 2007')
+  await expect(note).toContainText(/average asking \$[\d,]+/)
   await expect(note).toContainText('Data updated weekly')
   await expect(note).not.toContainText(/Catalog as of|June 8, 2026/i)
   await expect(note).not.toContainText(/Trade-A-Plane|Controller|Barnstormers/i)
+})
+
+test('valuation market listings box opens matching listings and asking prices', async ({ page, request }) => {
+  const listed = await request.post('/api/for-sale-listings', {
+    data: { make: 'Cessna', model: '172S', year: '2004' },
+  })
+  expect(listed.status()).toBe(200)
+  const body = await listed.json()
+  expect(body.year).toBe(2004)
+  expect(body.count).toBe(1)
+  expect(body.listings).toHaveLength(1)
+  expect(body.listings[0].year).toBe(2004)
+  expect(body.listings[0].askingPrice).toBeGreaterThan(0)
+
+  await openTab(page, 'val')
+  const form = pane(page, 'val')
+  await field(form, 'Make').fill('Cessna')
+  await field(form, 'Model').fill('172S')
+  await field(form, 'Year').fill('2004')
+  const note = form.getByTestId('for-sale-count')
+  await expect(note).toContainText('1 listed as 2004', { timeout: 10_000 })
+  await note.click()
+
+  await expect(tab(page, 'comps')).toHaveAttribute('aria-selected', 'true')
+  const comps = pane(page, 'comps')
+  await expect(field(comps, 'Make & model')).toHaveValue('Cessna 172S')
+  await expect(field(comps, 'Year')).toHaveValue('2004')
+  await expect(comps.getByTestId('for-sale-count')).toContainText('1 listed as 2004', { timeout: 10_000 })
+  const listings = comps.getByTestId('for-sale-listings')
+  await expect(listings).toContainText('Market listings are free', { timeout: 10_000 })
+  await expect(listings).toContainText('2004')
+  await expect(listings).toContainText(/\$[\d,]+/)
+  await expect(listings.locator('tbody tr')).toHaveCount(1)
+  await expect(listings).toContainText('Data updated weekly')
+  await expect(listings).not.toContainText(/Catalog as of|June 8, 2026/i)
+})
+
+test('valuation market listings box keeps every matching year when year is blank', async ({ page }) => {
+  await openTab(page, 'val')
+  const form = pane(page, 'val')
+  await field(form, 'Make').fill('Cirrus')
+  await field(form, 'Model').fill('SR22-G3 TURBO')
+  const note = form.getByTestId('for-sale-count')
+  await expect(note).toContainText('86', { timeout: 10_000 })
+  await note.click()
+
+  const listings = pane(page, 'comps').getByTestId('for-sale-listings')
+  await expect(listings).toContainText('Market listings are free', { timeout: 10_000 })
+  await expect(listings.locator('tbody tr')).toHaveCount(86)
+  await expect(listings).toContainText(/\$[\d,]+|Call for price/)
 })
 
 test('comps form shows the catalog count for the model being searched', async ({ page }) => {
@@ -157,6 +213,7 @@ test('parse-listing accepts a screenshot and still accepts text', async ({ reque
   const annualBody = await annual.json()
   expect(annualBody.annualMonth).toBe('06')
   expect(annualBody.annualYear).toBe('2026')
+  expect(annualBody.avionics || []).not.toEqual(expect.arrayContaining(['TAWS']))
 
   const empty = await request.post('/api/parse-listing', { data: {} })
   expect(empty.status()).toBe(400)

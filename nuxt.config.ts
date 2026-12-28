@@ -62,7 +62,7 @@ export default defineNuxtConfig({
         },
         {
           rel: 'stylesheet',
-          href: 'https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css',
+          href: '/tabler/tabler-icons.min.css',
         },
       ],
       script: [

@@ -1,4 +1,5 @@
 import { AV_PARSE_MAP, collectAvionics } from '~/data/avionicsCatalog'
+import { listingMentionsTaws, sanitizeParsedAvionics } from '~/utils/listingAvionics'
 import type { EngineLifeState, EngineTboSpec, LookupRecord, ParsedListing, ValuationRequest } from '~/types/app'
 import { normalizeAnnualMonth, normalizeAnnualYear } from '~/utils/listingAnnual'
 import { isTwinFromLookup } from '~/utils/lookupPrefill'
@@ -223,7 +224,7 @@ export function useValuationForm() {
     refreshEngineLife()
   }
 
-  function applyParsedListing(d: ParsedListing) {
+  function applyParsedListing(d: ParsedListing, listingText = paste.value) {
     const L = ctx.lastLookup.value || {}
     if (L.make) make.value = String(L.make)
     if (L.model) model.value = String(L.model)
@@ -255,9 +256,10 @@ export function useValuationForm() {
     const parsedAnnualYear = normalizeAnnualYear(d.annualYear)
     if (parsedAnnualMonth) annualMonth.value = parsedAnnualMonth
     if (parsedAnnualYear) annualYear.value = parsedAnnualYear
-    if (d.avionics && Array.isArray(d.avionics)) {
+    const parsedAvionics = sanitizeParsedAvionics(d.avionics, listingText)
+    if (parsedAvionics && Array.isArray(parsedAvionics)) {
       const next = { ...avChecked.value }
-      d.avionics.forEach((av) => {
+      parsedAvionics.forEach((av) => {
         for (const key of Object.keys(AV_PARSE_MAP)) {
           if (av.toUpperCase().indexOf(key.toUpperCase()) >= 0) {
             next[AV_PARSE_MAP[key]] = true
@@ -265,6 +267,9 @@ export function useValuationForm() {
           }
         }
       })
+      if (listingText.trim() && !listingMentionsTaws(listingText)) {
+        next['av-taws'] = false
+      }
       avChecked.value = next
     }
     toggleCirrusGen()

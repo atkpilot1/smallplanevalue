@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { generateObject, type ModelMessage } from 'ai'
 import { resolveListingAnnual } from '../../utils/listingAnnual'
+import { sanitizeParsedAvionics } from '../../utils/listingAvionics'
 
 const imageSchema = z.object({
   mediaType: z.enum(['image/jpeg', 'image/png', 'image/webp', 'image/gif']),
@@ -37,9 +38,9 @@ const listingSchema = z.object({
 function listingPrompt(text: string, hasImage: boolean): string {
   let prompt =
     'Parse this aircraft listing and extract structured data. Use null for any unknown field. ' +
-    'Example shape: {"make":"BEECH","model":"B58","year":1981,"ttaf":4673,"engines":2,"smoh":0,"smohR":0,"propHrs":689,"propHrsR":689,"condition":"Good","cosmetics":"Average","avionics":["GTX345","KFC200","GNS480","A/C","TAWS"],"notes":"RAM engines, Bose LEMO jacks, dual Insight G2 monitors","annualMonth":"06","annualYear":2026}\n\n' +
+    'Example shape: {"make":"BEECH","model":"B58","year":1981,"ttaf":4673,"engines":2,"smoh":0,"smohR":0,"propHrs":689,"propHrsR":689,"condition":"Good","cosmetics":"Average","avionics":["GTX345","KFC200","GNS480","A/C"],"notes":"RAM engines, Bose LEMO jacks, dual Insight G2 monitors","annualMonth":"06","annualYear":2026}\n\n' +
     'annualMonth is the last annual inspection month as 01-12. annualYear is the four-digit year. Read phrases such as "Annual: June 2026", "Annual inspection completed June 2026", and "Inspection Status Annual: June 2026". Leave both null when the listing does not give a last-annual month and year.\n\n' +
-    'In avionics[], include comfort/safety tokens when mentioned: A/C or air conditioning; FIKI (certified known ice) vs inadvertent/known-ice TKS separately; AOA; TAWS; synthetic vision/SVT; Oshkosh or EAA award winner.\n\n'
+    'If the listing has no avionics or equipment block, set avionics to null. In avionics[], include comfort/safety tokens only when mentioned: A/C or air conditioning; FIKI (certified known ice) vs inadvertent/known-ice TKS separately; AOA; TAWS; synthetic vision/SVT; Oshkosh or EAA award winner. Include TAWS only when the listing explicitly says TAWS, terrain awareness, or terrain avoidance.\n\n'
 
   if (hasImage) {
     prompt +=
@@ -97,5 +98,9 @@ export default defineEventHandler(async (event) => {
   })
 
   const annual = resolveListingAnnual(text, object.annualMonth, object.annualYear)
-  return { ...object, ...annual }
+  return {
+    ...object,
+    ...annual,
+    avionics: sanitizeParsedAvionics(object.avionics, text),
+  }
 })
