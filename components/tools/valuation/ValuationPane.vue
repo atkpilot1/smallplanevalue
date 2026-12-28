@@ -19,9 +19,12 @@
       <label for="v-notes">NOTES (damage history, engine OH type, storage, special equipment)</label>
       <textarea id="v-notes" v-model="notes" placeholder="No damage history, all logs since new, hangared, factory reman engines at 200 SMOH, RAM conversion..."></textarea>
     </div>
-    <button class="submit-btn accent-btn" id="v-btn" :disabled="loading" @click="doValuation">
-      <i class="ti ti-calculator"></i> Get honest valuation
-    </button>
+    <div class="val-submit-row">
+      <button class="submit-btn accent-btn" id="v-btn" :disabled="loading" @click="doValuation">
+        <i class="ti ti-calculator"></i> Get honest valuation
+      </button>
+      <p class="val-free-note" id="v-free-note">{{ valuationNote }}</p>
+    </div>
     <Spinner id="v-spin" :on="loading" fly message="Searching live listings & recent sales..." :partner="activePartner" />
     <div id="v-result" data-testid="valuation-result">
       <ValuationResult
@@ -33,7 +36,6 @@
         :listing-ask="submittedAsk"
       />
     </div>
-    <p class="val-free-note" id="v-free-note">{{ valuationNote }}</p>
   </div>
 </template>
 
