@@ -56,10 +56,36 @@ interface RawSection {
   content?: string
 }
 
+interface RawLocation {
+  raw?: string | null
+  city?: string | null
+  region?: string | null
+  country?: string | null
+  basedAt?: string | null
+}
+
+interface RawNarrative {
+  summary?: string | null
+  detailed?: string | null
+  avionics?: string | null
+  airframe?: string | null
+  engines?: string | null
+  interiorExterior?: string | null
+  remarks?: string | null
+  modifications?: string | null
+  additionalEquipment?: string | null
+}
+
+interface RawSourceSync {
+  lastCatalogSyncCompletedAt?: string | null
+}
+
 interface RawListing {
   listingId?: string
   category?: string | null
   modelGroup?: string | null
+  make?: string | null
+  model?: string | null
   makeModel?: string | null
   title?: string | null
   year?: number | null
@@ -68,16 +94,64 @@ interface RawListing {
   registration?: string | null
   serialNumber?: string | null
   totalTime?: string | null
+  totalTimeText?: string | null
   saleStatus?: string | null
-  location?: string | null
+  location?: string | RawLocation | null
   seller?: string | null
   description?: string | null
   sections?: Record<string, RawSection> | null
+  narrative?: RawNarrative | null
   url?: string | null
 }
 
 interface RawDbMeta {
   lastCatalogSyncCompletedAt?: string | null
+  sync?: Record<string, RawSourceSync | null> | null
+}
+
+function listingMakeModel(raw: RawListing): string | null {
+  const existing = (raw.makeModel || '').trim()
+  if (existing) return existing
+  const joined = [raw.make, raw.model].filter(Boolean).join(' ').trim()
+  return joined || null
+}
+
+function listingTotalTime(raw: RawListing): string | null {
+  const existing = (raw.totalTime || '').trim()
+  if (existing) return existing
+  const text = (raw.totalTimeText || '').trim()
+  return text || null
+}
+
+function listingLocation(raw: RawListing): string | null {
+  const loc = raw.location
+  if (!loc) return null
+  if (typeof loc === 'string') return loc.trim() || null
+  const rawText = (loc.raw || '').trim()
+  if (rawText) return rawText
+  const joined = [loc.city, loc.region, loc.country].filter(Boolean).join(', ').trim()
+  return joined || (loc.basedAt || '').trim() || null
+}
+
+function listingSections(raw: RawListing): Record<string, RawSection> | null {
+  if (raw.sections && Object.keys(raw.sections).length) return raw.sections
+  const narrative = raw.narrative
+  if (!narrative) return null
+  const out: Record<string, RawSection> = {}
+  for (const [key, content] of Object.entries(narrative)) {
+    const text = (content || '').trim()
+    if (text) out[key] = { heading: key, content: text }
+  }
+  return Object.keys(out).length ? out : null
+}
+
+function catalogSyncCompletedAt(meta?: RawDbMeta): string | null {
+  if (meta?.lastCatalogSyncCompletedAt) return meta.lastCatalogSyncCompletedAt
+  const stamps = Object.values(meta?.sync || {})
+    .map((source) => source?.lastCatalogSyncCompletedAt)
+    .filter((stamp): stamp is string => Boolean(stamp))
+    .sort()
+  return stamps.at(-1) ?? null
 }
 
 interface RawDb {
@@ -151,9 +225,10 @@ function buildComparables(): Comparable[] {
     const askingPrice = parseAskingPrice(raw)
     if (askingPrice == null) continue // drop price-less listings
 
-    const details = flattenSections(raw.sections)
+    const makeModel = listingMakeModel(raw)
+    const details = flattenSections(listingSections(raw))
     const searchText = [
-      raw.makeModel,
+      makeModel,
       raw.modelGroup,
       raw.title,
       raw.category,
@@ -166,15 +241,15 @@ function buildComparables(): Comparable[] {
       listingId: raw.listingId || id,
       category: raw.category ?? null,
       modelGroup: raw.modelGroup ?? null,
-      makeModel: raw.makeModel ?? null,
+      makeModel,
       title: raw.title ?? null,
       year: typeof raw.year === 'number' ? raw.year : null,
       askingPrice,
       registration: raw.registration ?? null,
       serialNumber: raw.serialNumber ?? null,
-      totalTime: raw.totalTime ?? null,
+      totalTime: listingTotalTime(raw),
       saleStatus: raw.saleStatus ?? null,
-      location: raw.location ?? null,
+      location: listingLocation(raw),
       seller: raw.seller ?? null,
       description: raw.description ?? null,
       details,
@@ -478,7 +553,7 @@ function saleListings(): SaleListing[] {
   const sales: SaleListing[] = []
   for (const [id, raw] of Object.entries(listings)) {
     const group = (raw.modelGroup || '').trim()
-    const identity = [raw.makeModel, raw.title, raw.modelGroup].filter(Boolean).join(' ')
+    const identity = [listingMakeModel(raw), raw.title, raw.modelGroup].filter(Boolean).join(' ')
     sales.push({
       id: raw.listingId || id,
       group,
@@ -531,7 +606,7 @@ export function countForSale(input: {
   const { makeTokens, modelTokens } = partitionQuery(make, model)
   const year =
     typeof input.year === 'number' && input.year >= 1930 && input.year <= 2100 ? input.year : null
-  const syncedAtLabel = formatSyncLabel((rawDb as RawDb).meta?.lastCatalogSyncCompletedAt)
+  const syncedAtLabel = formatSyncLabel(catalogSyncCompletedAt((rawDb as RawDb).meta))
   const queryLabel = [make, model].filter(Boolean).join(' ').trim() || 'this aircraft'
 
   const empty = {

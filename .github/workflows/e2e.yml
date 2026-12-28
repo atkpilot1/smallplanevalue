@@ -57,7 +57,13 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       - name: Start local Supabase
-        run: npm run db:start
+        run: |
+          npx supabase stop --no-backup || true
+          if ! npm run db:start; then
+            echo "Supabase start failed; stopping leftover containers and retrying once."
+            npx supabase stop --no-backup || true
+            npm run db:start
+          fi
 
       - name: Run Playwright
         run: npm run test:e2e
