@@ -412,14 +412,33 @@ export default defineEventHandler(async (event) => {
   // Two avionics paths:
   //  - If the user itemized avionics (checkboxes), use the per-item engine.
   //  - Otherwise, if they picked a simplified panel package, use that.
+  const avContext = {
+    make: d.make,
+    model: d.model,
+    year: d.year,
+    avionicsPackage: d.avionicsPackage,
+  }
   if (avs.length > 0) {
-    const av = computeAvionicsAdjustment(avs)
+    const av = computeAvionicsAdjustment(avs, avContext)
+    const factoryPkg = avionicsPackageValue(d.avionicsPackage)
+    if (factoryPkg?.factoryBaseline) {
+      prompt +=
+        'AVIONICS: the user selected "' + d.avionicsPackage + '". ' + factoryPkg.note + ' ' +
+        'Treat factory-equipped avionics as the baseline already reflected in comparable aircraft of this make, model, and generation. ' +
+        'Do NOT apply an above-average, modern-glass, or premium avionics adjustment for factory equipment. ' +
+        'ADS-B In/Out required by the mandate is one compliance upgrade, not a panel retrofit and not two upgrades. ' +
+        'Price factory avionics at the factory baseline. Itemized extras below are depreciated resale adds, not installed cost.\n\n'
+    }
     if (av.lineItems.length || av.adsbPenalty) {
       prompt +=
         av.summary +
         'Apply the avionics adjustment ABOVE to the base airframe value you derive from comps. ' +
         'Do NOT independently re-estimate the dollar value of avionics — these figures are authoritative. ' +
-        'Cap total POSITIVE avionics value at 40% of the base airframe value; the ADS-B penalty (if any) always applies in full.\n\n'
+        'These figures are depreciated resale value, not the original installed cost. ' +
+        'Cap total POSITIVE avionics value at 40% of the base airframe value for this ' +
+        (d.year || '') + ' ' + d.make + ' ' + d.model +
+        '; the same panel upgrade is worth less on a low-value airframe than on a high-value one. ' +
+        'The ADS-B penalty (if any) always applies in full.\n\n'
     }
   } else if (d.avionicsPackage && avionicsPackageValue(d.avionicsPackage)) {
     const pkg = avionicsPackageValue(d.avionicsPackage)!
@@ -439,7 +458,7 @@ export default defineEventHandler(async (event) => {
       // deterministically AFTER the estimate (see applyAvionicsPackage), so the
       // model must price a neutral basic-IFR panel and NOT value avionics itself.
       prompt +=
-        'AVIONICS: price this aircraft assuming a basic IFR panel (a WAAS GPS + ADS-B Out). The actual panel upgrade value is added automatically AFTER your estimate, so DO NOT add or subtract avionics value yourself and do NOT mention the avionics/panel in keyFinding or analysis.\n\n'
+        'AVIONICS: price this aircraft assuming a basic IFR panel (a WAAS GPS + ADS-B Out). The actual panel upgrade value is a depreciated resale add, not installed cost, and is added automatically AFTER your estimate. Cap that add at 40% of this aircraft\'s base value. DO NOT add or subtract avionics value yourself and do NOT mention the avionics/panel in keyFinding or analysis.\n\n'
     }
   }
 
@@ -596,7 +615,24 @@ export default defineEventHandler(async (event) => {
   // guaranteed and not subject to per-call web-search noise:
   //  1) avionics panel package (added as flat dollars over a basic-IFR baseline)
   //  2) logbook + damage records factors
-  let out = applyAvionicsPackage(result.data, avs.length > 0 ? '' : d.avionicsPackage)
+  const itemizedAv = avs.length > 0
+    ? computeAvionicsAdjustment(avs, {
+        make: d.make,
+        model: d.model,
+        year: d.year,
+        avionicsPackage: d.avionicsPackage,
+      })
+    : null
+  // Keep a factory-package baseline when the checked boxes are only factory
+  // equipment. Itemized retrofit dollars still skip the package add.
+  const factoryOnlyItemized =
+    Boolean(itemizedAv) &&
+    isFactoryAvionicsPackage(d.avionicsPackage) &&
+    itemizedAv!.appliedValue === 0
+  let out = applyAvionicsPackage(
+    result.data,
+    avs.length > 0 && !factoryOnlyItemized ? '' : d.avionicsPackage,
+  )
   out = applyRecordsAdjustment(out, d.logbooks, d.damage)
   out = applyOutOfAnnualAdjustment(out, d.outOfAnnual)
   out = applyEngineTimeAdjustment(out, {
@@ -683,7 +719,9 @@ function applyAvionicsPackage(
     }
   }
   if (pkg.value === 0) return v
-  const add = pkg.value
+  // Package presets are resale adds. Cap them at 40% of this airframe so a
+  // $60,000 suite cannot add the same dollars to a Cessna 150 and a Bonanza.
+  const add = capPositiveAvionicsValue(pkg.value, v.fairMarketValue).capped
   const round = (n: number) => Math.round(n / 1000) * 1000
   const adjusted = {
     ...v,

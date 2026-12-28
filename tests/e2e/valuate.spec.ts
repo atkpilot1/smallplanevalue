@@ -298,6 +298,27 @@ test('factory Cirrus Perspective plus ADS-B stays on the factory baseline', asyn
   await expect(result).not.toContainText('+5%')
 })
 
+test('factory package plus itemized factory boxes stays on the factory baseline', async ({ page }) => {
+  await fillMidtimeValuation(page, {
+    make: 'Cirrus',
+    model: 'SR22',
+    year: '2007',
+    avionicsPackage: 'Factory avionics plus ADS-B',
+  })
+  await checkAvionics(page, 'Entegra PFD/MFD (R9)')
+  await submitValuation(page)
+  await expectValuationDollars(
+    page,
+    AI_BASELINE.fairMarketValue,
+    AI_BASELINE.sellerAsk,
+    AI_BASELINE.buyerTarget,
+  )
+  const result = valuationResult(page)
+  await expect(result.locator('.metric').filter({ hasText: 'Avionics' })).toContainText('0%')
+  await expect(result).not.toContainText('+$45,000')
+  await expect(result).not.toContainText('+$60,000')
+})
+
 test('Avidyne Entegra stays on the factory baseline', async ({ page }) => {
   await fillMidtimeValuation(page, {
     make: 'Cirrus',
