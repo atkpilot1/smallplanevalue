@@ -44,7 +44,7 @@ export const AVIONICS_ROWS: AvionicsRow[] = [
   // Navigators
   { item: 'Garmin GTN 750Xi', category: 'Navigator', installedCost: 26000, retainedNew: 0.6, annualDecay: 0.05, floorPct: 0.35, yearsSinceInstall: 3, lpvWaas: true, adsbOut: false, adsbIn: false, coupledAp: false, glassPfd: false, aliases: ['GTN 750Xi'] },
   { item: 'Garmin GTN 650Xi', category: 'Navigator', installedCost: 19000, retainedNew: 0.6, annualDecay: 0.05, floorPct: 0.35, yearsSinceInstall: 3, lpvWaas: true, adsbOut: false, adsbIn: false, coupledAp: false, glassPfd: false, aliases: ['GTN 650Xi'] },
-  { item: 'Garmin GTN 750 (legacy)', category: 'Navigator', installedCost: 18000, retainedNew: 0.45, annualDecay: 0.06, floorPct: 0.25, yearsSinceInstall: 8, lpvWaas: true, adsbOut: false, adsbIn: false, coupledAp: false, glassPfd: false, aliases: ['GTN 750'] },
+  { item: 'Garmin GTN 750 (legacy)', category: 'Navigator', installedCost: 18000, retainedNew: 0.45, annualDecay: 0.06, floorPct: 0.25, yearsSinceInstall: 8, lpvWaas: true, adsbOut: false, adsbIn: false, coupledAp: false, glassPfd: false, aliases: ['GTN 750', 'GNS 750', 'Garmin 750', 'Garmin GTN 750', 'Garmin GNS 750'] },
   { item: 'Garmin GTN 650 (legacy)', category: 'Navigator', installedCost: 13000, retainedNew: 0.45, annualDecay: 0.06, floorPct: 0.25, yearsSinceInstall: 8, lpvWaas: true, adsbOut: false, adsbIn: false, coupledAp: false, glassPfd: false, aliases: ['GTN 650'] },
   { item: 'Garmin GNS 530W', category: 'Navigator', installedCost: 11000, retainedNew: 0.4, annualDecay: 0.06, floorPct: 0.2, yearsSinceInstall: 15, lpvWaas: true, adsbOut: false, adsbIn: false, coupledAp: false, glassPfd: false, aliases: ['GNS 530W WAAS'] },
   { item: 'Garmin GNS 430W', category: 'Navigator', installedCost: 8000, retainedNew: 0.4, annualDecay: 0.06, floorPct: 0.2, yearsSinceInstall: 15, lpvWaas: true, adsbOut: false, adsbIn: false, coupledAp: false, glassPfd: false, aliases: ['GNS 430W WAAS'] },
@@ -73,7 +73,7 @@ export const AVIONICS_ROWS: AvionicsRow[] = [
   { item: 'Garmin GFC 500 (2-axis)', category: 'Autopilot', installedCost: 18000, retainedNew: 0.6, annualDecay: 0.05, floorPct: 0.35, yearsSinceInstall: 4, lpvWaas: false, adsbOut: false, adsbIn: false, coupledAp: true, glassPfd: false, aliases: ['Garmin GFC 500'] },
   { item: 'Garmin GFC 600', category: 'Autopilot', installedCost: 30000, retainedNew: 0.6, annualDecay: 0.05, floorPct: 0.35, yearsSinceInstall: 4, lpvWaas: false, adsbOut: false, adsbIn: false, coupledAp: true, glassPfd: false, aliases: ['Garmin GFC 600'] },
   { item: 'Garmin GFC 700', category: 'Autopilot', installedCost: 35000, retainedNew: 0.55, annualDecay: 0.05, floorPct: 0.35, yearsSinceInstall: 8, lpvWaas: false, adsbOut: false, adsbIn: false, coupledAp: true, glassPfd: false, aliases: ['Garmin GFC 700'] },
-  { item: 'Genesys S-TEC 3100', category: 'Autopilot', installedCost: 20000, retainedNew: 0.58, annualDecay: 0.05, floorPct: 0.33, yearsSinceInstall: 4, lpvWaas: false, adsbOut: false, adsbIn: false, coupledAp: true, glassPfd: false, aliases: ['S-TEC 3100'] },
+  { item: 'Genesys S-TEC 3100', category: 'Autopilot', installedCost: 20000, retainedNew: 0.58, annualDecay: 0.05, floorPct: 0.33, yearsSinceInstall: 4, lpvWaas: false, adsbOut: false, adsbIn: false, coupledAp: true, glassPfd: false, aliases: ['S-TEC 3100', 'STEC 3100', 'STEC3100', 'S-TEC3100'] },
   { item: 'Avidyne DFC100', category: 'Autopilot', installedCost: 15000, retainedNew: 0.5, annualDecay: 0.06, floorPct: 0.28, yearsSinceInstall: 7, lpvWaas: false, adsbOut: false, adsbIn: false, coupledAp: true, glassPfd: false, aliases: ['Avidyne DFC 100'] },
   { item: 'Avidyne DFC90', category: 'Autopilot', installedCost: 10000, retainedNew: 0.45, annualDecay: 0.06, floorPct: 0.25, yearsSinceInstall: 9, lpvWaas: false, adsbOut: false, adsbIn: false, coupledAp: true, glassPfd: false, aliases: ['Avidyne DFC 90'] },
   { item: 'Genesys S-TEC 55X', category: 'Autopilot', installedCost: 15000, retainedNew: 0.45, annualDecay: 0.06, floorPct: 0.25, yearsSinceInstall: 12, lpvWaas: false, adsbOut: false, adsbIn: false, coupledAp: true, glassPfd: false, aliases: ['S-TEC 55X'] },
@@ -313,11 +313,43 @@ function factoryProvidesAdsb(context: AvionicsContext): boolean {
 }
 
 /** Find the adjustment row matching a form avionics display-name string. */
-function findRow(name: string): AvionicsRow | undefined {
+export function findAvionicsRow(name: string): AvionicsRow | undefined {
   const n = name.trim().toLowerCase()
   return AVIONICS_ROWS.find((r) =>
     r.item.toLowerCase() === n || r.aliases.some((a) => a.toLowerCase() === n),
   )
+}
+
+function findRow(name: string): AvionicsRow | undefined {
+  return findAvionicsRow(name)
+}
+
+export function selectedHasGlassPfd(selected: string[]): boolean {
+  return selected.some((name) => findAvionicsRow(name)?.glassPfd)
+}
+
+const NO_GLASS_RE = /no glass|steam(?:\s+gauge)?|round[-\s]?gauge|a\/c only|ac only/i
+
+export function hybridGlassVerdict(selected: string[]): string {
+  const glass = selected.filter((name) => findAvionicsRow(name)?.glassPfd)
+  const uniqueGlass = [...new Set(glass)]
+  const nav = selected.find((name) => findAvionicsRow(name)?.category === 'Navigator')
+  const ap = selected.find((name) => findAvionicsRow(name)?.coupledAp)
+  const parts = [
+    uniqueGlass.length > 1 || glass.length > 1 ? `dual ${uniqueGlass[0] || 'glass'}` : uniqueGlass[0],
+    nav,
+    ap,
+  ].filter(Boolean)
+  return parts.length ? `Hybrid glass (${parts.join(' + ')})` : 'Hybrid glass panel'
+}
+
+export function correctNoGlassCopy(text: string, selected: string[]): string {
+  if (!text || !selectedHasGlassPfd(selected) || !NO_GLASS_RE.test(text)) return text
+  return hybridGlassVerdict(selected)
+}
+
+export function mentionsNoGlass(text: string): boolean {
+  return NO_GLASS_RE.test(text || '')
 }
 
 /**

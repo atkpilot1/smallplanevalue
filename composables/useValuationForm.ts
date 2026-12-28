@@ -258,6 +258,7 @@ export function useValuationForm() {
     if (parsedAnnualYear) annualYear.value = parsedAnnualYear
     if (d.avionics && Array.isArray(d.avionics)) {
       const next = { ...avChecked.value }
+      const nextQty = { ...avQty.value }
       d.avionics.forEach((av) => {
         for (const key of Object.keys(AV_PARSE_MAP)) {
           if (av.toUpperCase().indexOf(key.toUpperCase()) >= 0) {
@@ -266,7 +267,14 @@ export function useValuationForm() {
           }
         }
       })
+      const blob = [...d.avionics, d.notes || ''].join(' ')
+      const aspenHits = d.avionics.filter((av) => /aspen/i.test(av)).length
+      if (/dual\s+aspen|two\s+aspen|aspen.+\baspen\b/i.test(blob) || aspenHits >= 2) {
+        next['av-aspen-pro'] = true
+        nextQty['av-aspen-pro'] = '2'
+      }
       avChecked.value = next
+      avQty.value = nextQty
     }
     toggleCirrusGen()
   }

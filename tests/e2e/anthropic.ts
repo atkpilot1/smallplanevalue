@@ -139,6 +139,8 @@ export type AnthropicFail =
 let anthropicFail: AnthropicFail | undefined
 let anthropicValuateHits = 0
 let anthropicValuateDelayMs = 0
+let anthropicValuatePayload: unknown = valuationFixture
+let lastValuatePrompt = ''
 
 export function failAnthropic(kind?: AnthropicFail) {
   anthropicFail = kind
@@ -152,10 +154,20 @@ export function resetAnthropicMock() {
   failAnthropic(undefined)
   anthropicValuateHits = 0
   anthropicValuateDelayMs = 0
+  anthropicValuatePayload = valuationFixture
+  lastValuatePrompt = ''
 }
 
 export function getAnthropicValuateHits() {
   return anthropicValuateHits
+}
+
+export function setValuationFixture(payload: unknown) {
+  anthropicValuatePayload = payload
+}
+
+export function getLastValuatePrompt() {
+  return lastValuatePrompt
 }
 
 function shouldFail(prompt: string): boolean {
@@ -176,6 +188,7 @@ export async function mockAnthropic(backendMocks: BackendMocks) {
     const prompt = promptText(request.postDataJSON())
     if (prompt.includes('expert aircraft appraiser')) {
       anthropicValuateHits += 1
+      lastValuatePrompt = prompt
       if (anthropicValuateDelayMs > 0) {
         await new Promise((resolve) => setTimeout(resolve, anthropicValuateDelayMs))
       }
@@ -198,7 +211,7 @@ export async function mockAnthropic(backendMocks: BackendMocks) {
       payload = /N423SR|SR22-G3 TURBO/i.test(prompt) ? cirrusListingFixture : listingFixture
     }
     else if (prompt.includes('Parse this aircraft sale')) payload = saleFixture
-    else if (prompt.includes('expert aircraft appraiser')) payload = valuationFixture
+    else if (prompt.includes('expert aircraft appraiser')) payload = anthropicValuatePayload
     else if (prompt.includes('aircraft market analyst')) payload = compsFixture
     else if (prompt.includes('A&P/IA mechanic')) payload = { items: checklistFixture }
 
