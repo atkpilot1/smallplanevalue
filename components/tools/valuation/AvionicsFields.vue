@@ -5,16 +5,43 @@
       <p class="avionics-panel-note">
         Show the panel you are proud of. Avionics can be worth as much as the airplane. The dropdown is the general panel. The itemized choices are for a more precise valuation.
       </p>
+      <p class="avionics-panel-choice">
+        What's in your panel? Choose the panel that most closely resembles your aircraft, or select your individual avionics below for a more precise valuation.
+      </p>
+      <div class="avionics-panel-thumbs" data-testid="avionics-panel-thumbs">
+        <div class="avionics-panel-thumb-grid">
+          <div
+            v-for="panel in AVIONICS_PANELS"
+            :key="panel.value"
+            class="avionics-panel-thumb"
+            :class="{ selected: avionicsPackage === panel.value }"
+          >
+            <button
+              type="button"
+              class="avionics-panel-select"
+              :aria-pressed="avionicsPackage === panel.value"
+              :aria-label="panel.shortName"
+              @click="avionicsPackage = panel.value"
+            >
+              <img :src="panel.photo.src" :alt="panel.photo.title" width="320" height="200" />
+              <span>{{ panel.shortName }}</span>
+            </button>
+            <button
+              type="button"
+              class="avionics-panel-enlarge"
+              :aria-label="'Enlarge ' + panel.shortName + ' photo'"
+              @click="openPhoto = panel.photo"
+            >
+              Enlarge
+            </button>
+          </div>
+        </div>
+      </div>
       <select id="v-avionics-package" v-model="avionicsPackage" required>
         <option value="">Select a panel type…</option>
-        <option value="Steam / round-gauge (basic)">Steam / round-gauge (basic)</option>
-        <option value="Basic IFR (GPS + ADS-B)">Basic IFR — WAAS GPS + ADS-B</option>
-        <option value="Avidyne Entegra">Avidyne Entegra — 2003–2007 factory; 2008 if still Entegra</option>
-        <option value="Factory avionics plus ADS-B">Factory avionics plus ADS-B — 2007 Entegra, dual GNS 430W, S-TEC 55X</option>
-        <option value="Factory Cirrus Perspective plus ADS-B">Factory Cirrus Perspective plus ADS-B — 2008 option, 2009–2016 standard</option>
-        <option value="Single glass upgrade (Aspen / G5 / GI 275)">Single glass upgrade — Aspen / G5 / GI 275</option>
-        <option value="Modern Garmin suite (GTN + glass + GFC autopilot)">Modern Garmin suite — GTN + glass + GFC autopilot</option>
-        <option value="Full glass + autopilot (latest Garmin suite)">Full glass + autopilot — latest Garmin suite</option>
+        <option v-for="panel in AVIONICS_PANELS" :key="panel.value" :value="panel.value">
+          {{ panel.label }}
+        </option>
       </select>
     </div>
     <AvionicsItemize />
@@ -42,6 +69,7 @@
         </select>
       </div>
     </div>
+    <AvionicsPhotoModal :photo="openPhoto" @close="openPhoto = null" />
   </div>
 
   <div class="equip-prominent">
@@ -60,12 +88,15 @@
 </template>
 
 <script setup lang="ts">
+import { AVIONICS_PANELS, type AvionicsPhoto } from '~/data/avionicsPanels'
+
 const val = useValuationForm()
 const avionicsPackage = val.avionicsPackage
 const avChecked = val.avChecked
 const installYear = val.installYear
 const installQuality = val.installQuality
 const installYearMax = new Date().getFullYear()
+const openPhoto = ref<AvionicsPhoto | null>(null)
 
 function strInput(e: Event) {
   return (e.target as HTMLInputElement).value

@@ -643,12 +643,175 @@ transition: background .1s;
   line-height: 1.45;
   color: var(--sky);
 }
+.avionics-panel-choice {
+  margin: 0 0 12px;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.45;
+  color: var(--sky);
+}
 .avionics-panel-callout #v-avionics-package {
   min-height: 48px;
+  margin-top: 12px;
   font-size: 16px;
   font-weight: 600;
   border: 2px solid rgba(11, 37, 69, 0.45);
   background: #fff;
+}
+.avionics-panel-thumbs {
+  margin-top: 0;
+}
+.avionics-panel-thumb-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.avionics-panel-thumb {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px;
+  border: 1.5px solid rgba(11, 37, 69, 0.22);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.78);
+  color: var(--sky);
+}
+.avionics-panel-select {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  text-align: center;
+  font-family: var(--body);
+}
+.avionics-panel-thumb img {
+  display: block;
+  width: 100%;
+  height: 92px;
+  object-fit: cover;
+  border-radius: 5px;
+  background: #1b2430;
+}
+.avionics-panel-thumb span {
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.avionics-panel-enlarge {
+  align-self: center;
+  border: 0;
+  background: transparent;
+  color: var(--sky-mid);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  font-family: var(--body);
+  text-decoration: underline;
+}
+.avionics-panel-thumb:hover,
+.avionics-panel-thumb:focus-within {
+  border-color: var(--sky);
+}
+.avionics-panel-thumb.selected {
+  border-color: #c98412;
+  box-shadow: 0 0 0 2px rgba(232, 160, 32, 0.45);
+  background: #fff;
+}
+.av-itemize-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px 24px;
+}
+.av-item-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.av-item-row .chk-label {
+  flex: 1;
+  min-width: 0;
+}
+.av-thumb-trigger {
+  flex: 0 0 auto;
+  padding: 0;
+  border: 1px solid rgba(11, 37, 69, 0.2);
+  border-radius: 4px;
+  background: #fff;
+  cursor: zoom-in;
+}
+.av-thumb-trigger img {
+  display: block;
+  width: 56px;
+  height: 40px;
+  object-fit: cover;
+}
+.av-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(11, 37, 69, 0.72);
+}
+.av-modal-dialog {
+  position: relative;
+  width: min(920px, 100%);
+  max-height: 92vh;
+  overflow: auto;
+  padding: 18px 18px 16px;
+  border-radius: 12px;
+  background: #fff;
+  color: var(--sky);
+}
+.av-modal-dialog img {
+  display: block;
+  width: 100%;
+  max-height: 70vh;
+  object-fit: contain;
+  background: #111;
+  border-radius: 8px;
+}
+.av-modal-dialog h2 {
+  margin: 12px 0 6px;
+  font-size: 18px;
+}
+.av-modal-credit {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+.av-modal-close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  border: 0;
+  border-radius: 6px;
+  padding: 6px 10px;
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--sky);
+  font-weight: 700;
+  cursor: pointer;
+  font-family: var(--body);
+}
+@media (max-width: 768px) {
+  .avionics-panel-thumb-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .avionics-panel-thumb span {
+    font-size: 13px;
+  }
+  .avionics-panel-thumb img {
+    height: 110px;
+  }
+  .av-itemize-grid {
+    grid-template-columns: 1fr;
+  }
 }
 .avionics-panel-callout .adv-section {
   margin: 12px 0 0;

@@ -107,7 +107,41 @@
     - option "Repaired — major (spar/firewall/prop strike)"
   - text: AVIONICS PANEL
   - paragraph: Show the panel you are proud of. Avionics can be worth as much as the airplane. The dropdown is the general panel. The itemized choices are for a more precise valuation.
+  - paragraph: What's in your panel? Choose the panel that most closely resembles your aircraft, or select your individual avionics below for a more precise valuation.
+  - button "Steam / round-gauge":
+    - img "Steam / round-gauge cockpit"
+    - text: ""
+  - button "Enlarge Steam / round-gauge photo"
+  - button "Basic IFR":
+    - img "Basic IFR cockpit with GPS"
+    - text: ""
+  - button "Enlarge Basic IFR photo"
+  - button "Avidyne Entegra":
+    - img "Avidyne Entegra cockpit"
+    - text: ""
+  - button "Enlarge Avidyne Entegra photo"
+  - button "Factory + ADS-B":
+    - img "Factory Avidyne Entegra panel"
+    - text: ""
+  - button "Enlarge Factory + ADS-B photo"
+  - button "Cirrus Perspective":
+    - img "Cirrus Perspective cockpit"
+    - text: ""
+  - button "Enlarge Cirrus Perspective photo"
+  - button "Single glass":
+    - img "Aspen Evolution glass displays"
+    - text: ""
+  - button "Enlarge Single glass photo"
+  - button "Modern Garmin":
+    - img /Garmin G5, GI \d+, and GMC \d+ panel/
+    - text: ""
+  - button "Enlarge Modern Garmin photo"
+  - button "Latest Garmin":
+    - img "Garmin G3000 cockpit"
+    - text: ""
+  - button "Enlarge Latest Garmin photo"
   - combobox "AVIONICS PANEL":
+
     - option "Select a panel type…" [selected]
     - option "Steam / round-gauge (basic)"
     - option "Basic IFR — WAAS GPS + ADS-B"
@@ -121,26 +155,41 @@
     - text: ▶ AVIONICS — itemize for precision optional — overrides panel above ▶ BASIC / LEGACY
     - checkbox "Standard six pack (steam gauges)"
     - text: Standard six pack (steam gauges)
+    - button "Enlarge photo of Standard six pack (steam gauges)":
+      - img "Standard six-pack flight instruments"
     - checkbox "Single NAV/COM"
     - text: Single NAV/COM
+    - button "Enlarge photo of Single NAV/COM":
+      - img /Bendix\/King KX \d+ NAV\/COM/
     - checkbox "Dual NAV/COM"
     - text: Dual NAV/COM
+    - button "Enlarge photo of Dual NAV/COM":
+      - img "Dual Bendix/King KX 155A NAV/COM radios"
     - checkbox "ADF"
     - text: ADF
+    - button "Enlarge photo of ADF":
+      - img "Bendix/King ADF receiver"
     - checkbox "DME"
     - text: DME
     - checkbox /King KX-\d+\/\d+/
-    - text: /King KX-\d+\/\d+ ▶ GARMIN/
+    - text: /King KX-\d+\/\d+/
+    - button /Enlarge photo of King KX-\d+\/\d+/:
+      - img /Bendix\/King KX \d+ NAV\/COM/
+    - text: ▶ GARMIN
     - checkbox "G5 (single or dual) x1"
     - text: G5 (single or dual)
     - combobox:
       - option "x1" [selected]
       - option "x2"
+    - button "Enlarge photo of G5 (single or dual)":
+      - img "Garmin G5"
     - checkbox /GI \d+ x1/
     - text: /GI \d+/
     - combobox:
       - option "x1" [selected]
       - option "x2"
+    - button /Enlarge photo of GI \d+/:
+      - img /Garmin GI \d+/
     - checkbox "G500"
     - text: G500
     - checkbox /G500 TXi \d+\.\d+"/
@@ -161,30 +210,44 @@
       - option /\d+\.\d+"\+7"/
     - checkbox "G1000"
     - text: G1000
+    - button "Enlarge photo of G1000":
+      - img "Garmin G1000 primary flight display"
     - checkbox "G1000 NXi"
     - text: G1000 NXi
+    - button "Enlarge photo of G1000 NXi":
+      - img "Garmin G1000 NXi demo panel"
     - checkbox "G3X Touch"
     - text: G3X Touch
+    - button "Enlarge photo of G3X Touch":
+      - img "Garmin G3X Touch"
     - checkbox /GNS \d+\(non WAAS\) x1/
     - text: /GNS \d+\(non WAAS\)/
     - combobox:
       - option "x1" [selected]
       - option "x2"
+    - button /Enlarge photo of GNS \d+\(non WAAS\)/:
+      - img /Garmin GNS \d+/
     - checkbox "GNS 430W (WAAS) x1"
     - text: GNS 430W (WAAS)
     - combobox:
       - option "x1" [selected]
       - option "x2"
+    - button "Enlarge photo of GNS 430W (WAAS)":
+      - img /Garmin GNS \d+ \(same faceplate family as the GNS 430W\)/
     - checkbox /GNS \d+ \(non-WAAS\) x1/
     - text: /GNS \d+ \(non-WAAS\)/
     - combobox:
       - option "x1" [selected]
       - option "x2"
+    - button /Enlarge photo of GNS \d+ \(non-WAAS\)/:
+      - img /Garmin GNS \d+/
     - checkbox "GNS 530W (WAAS) x1"
     - text: GNS 530W (WAAS)
     - combobox:
       - option "x1" [selected]
       - option "x2"
+    - button "Enlarge photo of GNS 530W (WAAS)":
+      - img /Garmin GNS \d+ \(same faceplate family as the GNS 530W\)/
     - checkbox /GNS \d+ \(WAAS\)/
     - text: /GNS \d+ \(WAAS\)/
     - checkbox /GTN \d+ x1/
@@ -223,6 +286,8 @@
       - option "x2"
     - checkbox /GFC \d+ autopilot/
     - text: /GFC \d+ autopilot/
+    - button /Enlarge photo of GFC \d+ autopilot/:
+      - img /Garmin GMC \d+ autopilot controller \(GFC \d+\)/
     - checkbox /GFC \d+ autopilot/
     - text: /GFC \d+ autopilot/
     - checkbox /GFC \d+ autopilot/
@@ -243,8 +308,12 @@
     - text: /GMA \d+\/35c audio panel/
     - checkbox /GI \d+ standby instrument/
     - text: /GI \d+ standby instrument/
+    - button /Enlarge photo of GI \d+ standby instrument/:
+      - img /Garmin GI \d+ standby instrument/
     - checkbox /GTX \d+ \(ADS-B In\/Out transponder\)/
     - text: /GTX \d+ \(ADS-B In\/Out transponder\)/
+    - button /Enlarge photo of GTX \d+ \(ADS-B In\/Out transponder\)/:
+      - img /Garmin GTX \d+/
     - checkbox /GWX \d+\/\d+\/\d+\/\d+ weather radar/
     - text: /GWX \d+\/\d+\/\d+\/\d+ weather radar/
     - checkbox /GI \d+ EIS \/ TXi EIS engine monitor/
@@ -253,18 +322,31 @@
     - text: Evolution E5
     - checkbox /Evolution Pro \d+ MAX PFD/
     - text: /Evolution Pro \d+ MAX PFD/
+    - button /Enlarge photo of Evolution Pro \d+ MAX PFD/:
+      - img /Aspen Evolution Pro \d+/
     - checkbox /Evolution MFD \d+\/\d+/
     - text: /Evolution MFD \d+\/\d+/
+    - button /Enlarge photo of Evolution MFD \d+\/\d+/:
+      - img "Aspen Evolution MFD"
     - checkbox /Evolution \d+ MAX \(full panel\)/
-    - text: /Evolution \d+ MAX \(full panel\) ▶ AVIDYNE/
+    - text: /Evolution \d+ MAX \(full panel\)/
+    - button /Enlarge photo of Evolution \d+ MAX \(full panel\)/:
+      - img /Aspen Evolution \d+ panel/
+    - text: ▶ AVIDYNE
     - checkbox "Entegra PFD/MFD (R9)"
     - text: Entegra PFD/MFD (R9)
+    - button "Enlarge photo of Entegra PFD/MFD (R9)":
+      - img "Avidyne Entegra PFD/MFD"
     - checkbox /EX500\/\d+ MFD/
     - text: /EX500\/\d+ MFD/
     - checkbox /IFD \d+/
     - text: /IFD \d+/
+    - button /Enlarge photo of IFD \d+/:
+      - img /Avidyne IFD \d+/
     - checkbox /IFD \d+\/\d+/
     - text: /IFD \d+\/\d+/
+    - button /Enlarge photo of IFD \d+\/\d+/:
+      - img /Avidyne IFD \d+ \(same faceplate family as the IFD \d+\)/
     - checkbox /DFC \d+ autopilot/
     - text: /DFC \d+ autopilot/
     - checkbox /DFC \d+ autopilot/
@@ -273,6 +355,8 @@
     - text: SkyView HDX (PFD/MFD)
     - checkbox "SkyView SE"
     - text: SkyView SE
+    - button "Enlarge photo of SkyView SE":
+      - img "Dynon SkyView SE"
     - checkbox "D10A/D100 (EFIS)"
     - text: D10A/D100 (EFIS)
     - checkbox "SV-AP autopilot"
