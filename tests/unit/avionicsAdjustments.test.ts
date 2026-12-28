@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import {
   AVIONICS_ROWS,
+  adjustedPackageValue,
   capPositiveAvionicsValue,
   computeAvionicsAdjustment,
   itemValueAdd,
@@ -111,5 +112,65 @@ describe('computeAvionicsAdjustment integration and aircraft cap', () => {
     assert.ok(uncapped.appliedValue > 12_800)
     assert.equal(capped.cap, 12_800)
     assert.equal(capped.appliedValue, 12_800)
+  })
+})
+
+describe('install year and install quality', () => {
+  it('depreciates from the entered install year instead of the table default age', () => {
+    const gtn = AVIONICS_ROWS.find((r) => r.item === 'Garmin GTN 750Xi')!
+    const now = new Date().getFullYear()
+    const recent = computeAvionicsAdjustment(['GTN 750Xi', 'GTX 345 ADS-B'], {
+      installYear: String(now - 1),
+    })
+    const older = computeAvionicsAdjustment(['GTN 750Xi', 'GTX 345 ADS-B'], {
+      installYear: String(now - 12),
+    })
+    assert.equal(recent.lineItems.find((li) => li.item === gtn.item)?.valueAdd, itemValueAdd(gtn, 1))
+    assert.ok(
+      (older.lineItems.find((li) => li.item === gtn.item)?.valueAdd || 0) <
+        (recent.lineItems.find((li) => li.item === gtn.item)?.valueAdd || 0),
+    )
+    assert.equal(
+      computeAvionicsAdjustment(['GTN 750Xi']).lineItems[0]?.valueAdd,
+      itemValueAdd(gtn),
+    )
+  })
+
+  it('lets install quality raise or lower the resale add', () => {
+    const base = computeAvionicsAdjustment(['GTN 750Xi', 'Garmin GFC 500', 'GTX 345 ADS-B'])
+    const poor = computeAvionicsAdjustment(['GTN 750Xi', 'Garmin GFC 500', 'GTX 345 ADS-B'], {
+      installQuality: 'Poor — questionable install',
+    })
+    const excellent = computeAvionicsAdjustment(['GTN 750Xi', 'Garmin GFC 500', 'GTX 345 ADS-B'], {
+      installQuality: 'Excellent — documented shop install',
+    })
+    assert.ok(poor.sumAdds < base.sumAdds)
+    assert.ok(excellent.sumAdds > base.sumAdds)
+    assert.equal(poor.lineItems[0]?.valueAdd, Math.round((base.lineItems[0]?.valueAdd || 0) * 0.7))
+  })
+
+  it('ages and quality-adjusts a package resale preset', () => {
+    const now = new Date().getFullYear()
+    assert.equal(adjustedPackageValue(45_000), 45_000)
+    assert.ok(adjustedPackageValue(45_000, String(now - 12)) < 45_000)
+    assert.equal(
+      adjustedPackageValue(45_000, '', 'Poor — questionable install'),
+      Math.round(45_000 * 0.7),
+    )
+  })
+
+  it('still keeps factory panel equipment at $0 when install year and quality are set', () => {
+    const stock = computeAvionicsAdjustment(
+      ['Avidyne Entegra R9', 'GNS 430W WAAS', 'GNS 430W WAAS', 'S-TEC 55X'],
+      {
+        make: 'Cirrus',
+        model: 'SR22',
+        year: '2007',
+        avionicsPackage: 'Factory avionics plus ADS-B',
+        installYear: '2007',
+        installQuality: 'Excellent — documented shop install',
+      },
+    )
+    assert.equal(stock.appliedValue, 0)
   })
 })

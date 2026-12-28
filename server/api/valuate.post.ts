@@ -28,6 +28,8 @@ const bodySchema = z.object({
   damage: z.string().optional().default(''),
   outOfAnnual: z.boolean().optional().default(false),
   avionicsPackage: z.string().optional().default(''),
+  installYear: z.string().optional().default(''),
+  installQuality: z.string().optional().default(''),
   clientId: z.string().optional().default(''),
   email: z.string().optional().nullable(),
   engineModel: z.string().optional().default(''),
@@ -417,6 +419,8 @@ export default defineEventHandler(async (event) => {
     model: d.model,
     year: d.year,
     avionicsPackage: d.avionicsPackage,
+    installYear: d.installYear,
+    installQuality: d.installQuality,
   }
   if (avs.length > 0) {
     const av = computeAvionicsAdjustment(avs, avContext)
@@ -465,7 +469,8 @@ export default defineEventHandler(async (event) => {
   prompt +=
     'Aircraft: ' + (d.year || '?') + ' ' + d.make + ' ' + d.model + '\nTTAF: ' + (d.ttaf || '?') + ' hrs\n' + d.engineInfo + '\n'
   prompt +=
-    'Annual: ' + (d.annualInfo || 'Unknown') + '. Condition: ' + d.cond + ', Paint/Interior: ' + d.cosm + '\nAvionics: ' + (avs.length ? avs.join(', ') : (d.avionicsPackage || 'Standard/basic')) + '\n'
+    'Annual: ' + (d.annualInfo || 'Unknown') + '. Condition: ' + d.cond + ', Paint/Interior: ' + d.cosm + '\nAvionics: ' + (avs.length ? avs.join(', ') : (d.avionicsPackage || 'Standard/basic')) + '\n' +
+    'Avionics install year: ' + (d.installYear || 'Unknown') + '. Install quality: ' + (d.installQuality || 'Unknown') + '\n'
   prompt +=
     'Logbooks: ' + (d.logbooks || 'Unknown') + '. Damage history: ' + (d.damage || 'Unknown') + '\nNotes: ' + (d.notes || 'none') + '\n'
   prompt +=
@@ -621,6 +626,8 @@ export default defineEventHandler(async (event) => {
         model: d.model,
         year: d.year,
         avionicsPackage: d.avionicsPackage,
+        installYear: d.installYear,
+        installQuality: d.installQuality,
       })
     : null
   // Keep a factory-package baseline when the checked boxes are only factory
@@ -632,6 +639,8 @@ export default defineEventHandler(async (event) => {
   let out = applyAvionicsPackage(
     result.data,
     avs.length > 0 && !factoryOnlyItemized ? '' : d.avionicsPackage,
+    d.installYear,
+    d.installQuality,
   )
   out = applyRecordsAdjustment(out, d.logbooks, d.damage)
   out = applyOutOfAnnualAdjustment(out, d.outOfAnnual)
@@ -705,6 +714,8 @@ function applyOutOfAnnualAdjustment(
 function applyAvionicsPackage(
   v: z.infer<typeof valSchema>,
   pkgName: string,
+  installYear = '',
+  installQuality = '',
 ): z.infer<typeof valSchema> {
   const pkg = avionicsPackageValue(pkgName)
   if (!pkg) return v
@@ -721,7 +732,8 @@ function applyAvionicsPackage(
   if (pkg.value === 0) return v
   // Package presets are resale adds. Cap them at 40% of this airframe so a
   // $60,000 suite cannot add the same dollars to a Cessna 150 and a Bonanza.
-  const add = capPositiveAvionicsValue(pkg.value, v.fairMarketValue).capped
+  const aged = adjustedPackageValue(pkg.value, installYear, installQuality)
+  const add = capPositiveAvionicsValue(aged, v.fairMarketValue).capped
   const round = (n: number) => Math.round(n / 1000) * 1000
   const adjusted = {
     ...v,

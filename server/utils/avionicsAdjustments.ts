@@ -182,6 +182,8 @@ export interface AvionicsContext {
   model?: string
   year?: string | number
   avionicsPackage?: string
+  installYear?: string | number | null
+  installQuality?: string | null
 }
 
 export interface AvionicsResult {
@@ -199,13 +201,62 @@ export interface AvionicsResult {
   summary: string
 }
 
+export const INSTALL_QUALITY_FACTORS: Record<string, number> = {
+  Unknown: 1,
+  'Excellent — documented shop install': 1.1,
+  'Good — typical professional install': 1,
+  'Fair — mixed or incomplete paperwork': 0.85,
+  'Poor — questionable install': 0.7,
+}
+
+const PACKAGE_BASELINE_AGE = 4
+const PACKAGE_ANNUAL_DECAY = 0.05
+const PACKAGE_FLOOR_PCT = 0.35
+
+export function parseInstallYear(value: string | number | null | undefined): number | null {
+  const year = typeof value === 'number' ? value : parseInt(String(value || '').replace(/[^0-9]/g, ''), 10)
+  const now = new Date().getFullYear()
+  if (!Number.isFinite(year) || year < 1930 || year > now) return null
+  return year
+}
+
+export function yearsSinceInstallYear(installYear: string | number | null | undefined): number | null {
+  const year = parseInstallYear(installYear)
+  if (year == null) return null
+  return Math.max(0, new Date().getFullYear() - year)
+}
+
+export function installQualityFactor(quality: string | null | undefined): number {
+  const key = (quality || '').trim()
+  if (!key) return 1
+  return INSTALL_QUALITY_FACTORS[key] ?? 1
+}
+
 /** Per-item retained-value decay → current resale dollar add, not installed cost. */
-export function itemValueAdd(row: AvionicsRow): number {
+export function itemValueAdd(row: AvionicsRow, yearsSinceInstall?: number | null): number {
+  const years = yearsSinceInstall == null ? row.yearsSinceInstall : Math.max(0, yearsSinceInstall)
   const retained = Math.max(
     row.floorPct,
-    row.retainedNew * Math.pow(1 - row.annualDecay, row.yearsSinceInstall),
+    row.retainedNew * Math.pow(1 - row.annualDecay, years),
   )
   return Math.round(row.installedCost * retained)
+}
+
+/** Age and quality adjust a package resale preset. Blank year keeps the table age. */
+export function adjustedPackageValue(
+  packageValue: number,
+  installYear?: string | number | null,
+  installQuality?: string | null,
+): number {
+  if (packageValue <= 0) return 0
+  const years = yearsSinceInstallYear(installYear)
+  let aged = packageValue
+  if (years != null) {
+    const baseline = Math.pow(1 - PACKAGE_ANNUAL_DECAY, PACKAGE_BASELINE_AGE)
+    const retained = Math.max(PACKAGE_FLOOR_PCT, Math.pow(1 - PACKAGE_ANNUAL_DECAY, years))
+    aged = Math.round(packageValue * (retained / baseline))
+  }
+  return Math.round(aged * installQualityFactor(installQuality))
 }
 
 export function isFactoryAvionicsPackage(pkg: string | undefined | null): boolean {
@@ -300,6 +351,8 @@ export function computeAvionicsAdjustment(
 
   const quota = factoryQuota(context, selected)
   const factoryIfr = factoryProvidesIfr(quota, context)
+  const installYears = yearsSinceInstallYear(context.installYear)
+  const qualityFactor = installQualityFactor(context.installQuality)
 
   const pending: Array<AvionicsLineItem & { glassPfd: boolean }> = []
   let hasAdsbOut = factoryProvidesAdsb(context)
@@ -333,7 +386,7 @@ export function computeAvionicsAdjustment(
         item: row.item,
         category: row.category,
         qty: upgradeQty,
-        valueAdd: itemValueAdd(row) * upgradeQty,
+        valueAdd: itemValueAdd(row, installYears) * upgradeQty,
         glassPfd: row.glassPfd,
       })
     }
@@ -349,6 +402,9 @@ export function computeAvionicsAdjustment(
     if (li.glassPfd && !li.factoryBaseline && !integrated && valueAdd > 0) {
       valueAdd = Math.round(valueAdd * PARTIAL_INTEGRATION_FACTOR)
       integrationHaircut = true
+    }
+    if (!li.factoryBaseline && valueAdd > 0 && qualityFactor !== 1) {
+      valueAdd = Math.round(valueAdd * qualityFactor)
     }
     sumAdds += valueAdd
     lineItems.push({
@@ -370,7 +426,7 @@ export function computeAvionicsAdjustment(
   // Rule 2: IFR capability bundle — LPV navigator + coupled AP, unless factory.
   const ifrBundleBonus =
     hasLpvNav && hasCoupledAp && (!factoryIfr || upgradeLpv || upgradeAp)
-      ? IFR_BUNDLE_BONUS
+      ? Math.round(IFR_BUNDLE_BONUS * qualityFactor)
       : 0
 
   const rawValue = sumAdds + ifrBundleBonus + adsbPenalty
@@ -396,6 +452,12 @@ export function computeAvionicsAdjustment(
   const ruleLines: string[] = []
   if (ifrBundleBonus) ruleLines.push(`- IFR capability bundle (LPV nav + coupled AP): ${fmt(ifrBundleBonus)}`)
   if (adsbPenalty) ruleLines.push(`- ADS-B Out NON-COMPLIANT penalty: ${fmt(adsbPenalty)}`)
+  if (installYears != null) {
+    ruleLines.push(`- Depreciated from install year ${parseInstallYear(context.installYear)} (${installYears} years)`)
+  }
+  if (qualityFactor !== 1) {
+    ruleLines.push(`- Install quality (${(context.installQuality || '').trim()}): ${Math.round(qualityFactor * 100)}% of table resale`)
+  }
   if (integrationHaircut) {
     ruleLines.push('- Partial integration: glass without LPV nav + coupled AP recovers 90% of table resale')
   }

@@ -236,6 +236,28 @@ test('itemized avionics skip the panel-package dollar add', async ({ page }) => 
   await expect(valuationResult(page)).not.toContainText('+$45,000')
 })
 
+test('install year and install quality fields sit under the avionics panel', async ({ page }) => {
+  await openTab(page, 'val')
+  const form = pane(page, 'val')
+  await expect(field(form, 'Avionics panel')).toBeVisible()
+  await expect(field(form, 'Install year')).toBeVisible()
+  await expect(field(form, 'Install quality')).toBeVisible()
+  await field(form, 'Install year').fill('2018')
+  await field(form, 'Install quality').selectOption('Poor — questionable install')
+  await expect(field(form, 'Install year')).toHaveValue('2018')
+  await expect(field(form, 'Install quality')).toHaveValue('Poor — questionable install')
+})
+
+test('poor install quality lowers the modern Garmin package add', async ({ page }) => {
+  await fillMidtimeValuation(page, {
+    avionicsPackage: 'Modern Garmin suite (GTN + glass + GFC autopilot)',
+  })
+  await field(pane(page, 'val'), 'Install quality').selectOption('Poor — questionable install')
+  await submitValuation(page)
+  await expectValuationDollars(page, 327_000, 352_000, 312_000)
+  await expect(valuationResult(page)).toContainText('+$31,500')
+})
+
 test('avionics panel dropdown lists factory Entegra and factory plus ADS-B', async ({ page }) => {
   await openTab(page, 'val')
   const panel = field(pane(page, 'val'), 'Avionics panel')
