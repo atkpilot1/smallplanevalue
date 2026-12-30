@@ -81,6 +81,7 @@ export function useValuationForm() {
     paste, make, model, year, annualMonth, annualYear, outOfAnnual, engineDisplay,
     asking, ttaf, engines, cirrusGen, cirrusTouched, tbo, engConv, smoh, prop1,
     smohL, smohR, propL, propR, cond, cosm, logbooks, damage, avionicsPackage,
+    installYear, installQuality,
     notes, avChecked, avQty, avSize, tboUserOverride, extraTbo, engineTboAuto,
   } = toRefs(toReactive(form))
 
@@ -354,6 +355,8 @@ export function useValuationForm() {
       damage: damage.value,
       outOfAnnual: out,
       avionicsPackage: avionicsPackage.value,
+      installYear: String(installYear.value ?? ''),
+      installQuality: installQuality.value || 'Unknown',
       clientId: opts.clientId,
       email: opts.email,
       engineModel,
@@ -372,6 +375,7 @@ export function useValuationForm() {
     paste, make, model, year, annualMonth, annualYear, outOfAnnual, engineDisplay,
     asking, ttaf, engines, cirrusGen, cirrusTouched, tbo, engConv, smoh, prop1,
     smohL, smohR, propL, propR, cond, cosm, logbooks, damage, avionicsPackage,
+    installYear, installQuality,
     notes, avChecked, avQty, avSize, tboNote, lastEngineLife, tboUserOverride, hasResult,
     annualYears, isTwin, isCirrus, tboOptions,
     toggleCirrusGen, refreshEngineLife, refreshEngineLifeBars, onTboOverride,

@@ -20,6 +20,31 @@
     <AvionicsItemize />
   </div>
 
+  <div class="form-grid-2">
+    <div class="form-group">
+      <label for="v-install-year">INSTALL YEAR</label>
+      <input
+        type="number"
+        id="v-install-year"
+        placeholder="Year avionics were installed"
+        min="1930"
+        :max="installYearMax"
+        :value="installYear"
+        @input="installYear = strInput($event)"
+      />
+    </div>
+    <div class="form-group">
+      <label for="v-install-quality">INSTALL QUALITY</label>
+      <select id="v-install-quality" v-model="installQuality">
+        <option>Unknown</option>
+        <option>Excellent — documented shop install</option>
+        <option>Good — typical professional install</option>
+        <option>Fair — mixed or incomplete paperwork</option>
+        <option>Poor — questionable install</option>
+      </select>
+    </div>
+  </div>
+
   <div class="equip-prominent">
     <p class="equip-prominent-note">Comfort and safety options — always counted in your valuation when checked.</p>
     <div class="equip-prominent-hdr">COMFORT &amp; ENVIRONMENT</div>
@@ -39,4 +64,11 @@
 const val = useValuationForm()
 const avionicsPackage = val.avionicsPackage
 const avChecked = val.avChecked
+const installYear = val.installYear
+const installQuality = val.installQuality
+const installYearMax = new Date().getFullYear()
+
+function strInput(e: Event) {
+  return (e.target as HTMLInputElement).value
+}
 </script>

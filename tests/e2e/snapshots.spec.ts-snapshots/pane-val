@@ -109,6 +109,16 @@
     - option "Modern Garmin suite — GTN + glass + GFC autopilot"
     - option "Full glass + autopilot — latest Garmin suite"
   - group: ▶ AVIONICS — itemize for precision optional — overrides panel above
+  - text: INSTALL YEAR
+  - spinbutton "INSTALL YEAR":
+    - /placeholder: Year avionics were installed
+  - text: INSTALL QUALITY
+  - combobox "INSTALL QUALITY":
+    - option "Unknown" [selected]
+    - option "Excellent — documented shop install"
+    - option "Good — typical professional install"
+    - option "Fair — mixed or incomplete paperwork"
+    - option "Poor — questionable install"
   - paragraph: Comfort and safety options — always counted in your valuation when checked.
   - text: COMFORT & ENVIRONMENT
   - checkbox "Air conditioning (factory or STC)"

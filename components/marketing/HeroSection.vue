@@ -5,7 +5,7 @@
       <aside class="home-announce" aria-label="Market data announcement">
         <p>
           The market data is now published.
-          Read it in <a href="/market-intelligence">Market Intelligence</a>, starting with the <a href="/market-intelligence/2026-12-14-cirrus">December 14 Cirrus brief</a>.
+          Read it in <a href="/market-intelligence">Market Intelligence</a>, starting with the <a href="/market-intelligence/2026-12-27-cirrus-cessna-172">December 27 Cirrus and Cessna 172 brief</a>.
           <span class="home-announce-commit">This is the start, and we will only make it better.</span>
         </p>
         <p class="home-announce-echo">Real market data. Not hangar talk.</p>

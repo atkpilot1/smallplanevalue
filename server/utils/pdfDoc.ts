@@ -68,6 +68,24 @@ export function textWidth(text: string, size: number, bold: boolean) {
   return (units * size * (bold ? 1.12 : 1)) / 1000
 }
 
+function fitColumnWidths(columns: string[], rows: string[][]) {
+  const pad = 16
+  const widths = columns.map((column, index) => {
+    let width = textWidth(column, 8, true)
+    for (const row of rows) {
+      width = Math.max(width, textWidth(row[index] || '', 10, false))
+    }
+    return width + pad
+  })
+  const total = widths.reduce((sum, width) => sum + width, 0)
+  if (total <= CONTENT_W) {
+    widths[widths.length - 1] += CONTENT_W - total
+    return widths
+  }
+  const scale = CONTENT_W / total
+  return widths.map((width) => width * scale)
+}
+
 export function wrap(text: string, size: number, maxWidth: number, bold: boolean) {
   const words = text.split(/\s+/).filter(Boolean)
   const lines: string[] = []
@@ -181,7 +199,7 @@ export class PdfDoc {
       this.y -= 13
     }
     this.y -= 4
-    const colW = widths ?? [118, 64, 88, CONTENT_W - 270]
+    const colW = widths ?? fitColumnWidths(columns, rows)
     const drawRow = (cells: string[], header: boolean, alt: boolean) => {
       const bottom = this.y - rowH + 6
       if (header) this.rect(MARGIN, bottom, CONTENT_W, rowH, [0.93, 0.94, 0.96])

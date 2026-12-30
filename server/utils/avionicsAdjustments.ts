@@ -3,13 +3,22 @@
 // No AI guesses a price here — every
 // figure traces to the coefficients below, which you control.
 //
-//   value_add = installedCost
-//             * MAX( floorPct, retainedNew * (1 - annualDecay)^yearsSinceInstall )
+// Installed cost is the starting invoice, not the resale add:
+//   resale_add = installedCost
+//              * MAX( floorPct, retainedNew * (1 - annualDecay)^yearsSinceInstall )
 //
-// Three rules sit on top of the per-item table (see applyAvionicsRules):
+// Rules on top of the per-item table:
 //   1) ADS-B Out gate: penalty if no ADS-B Out source is present.
-//   2) IFR capability bundle: +$2,500 if an LPV navigator AND a coupled AP both present.
+//   2) IFR capability bundle: +$2,500 if an LPV navigator AND a coupled AP both present,
+//      unless that bundle is already factory equipment.
 //   3) Airframe cap: total positive avionics value capped at a % of base airframe value.
+//   4) Factory panel: equipment already included in a factory panel is $0, not an upgrade.
+//   5) Integration: a glass display without a coupled navigator/autopilot suite recovers less.
+
+import {
+  inferSubjectCirrusPanel,
+  isCirrusAircraft,
+} from '../data/cirrusComparables'
 
 export interface AvionicsRow {
   /** Display name as surfaced to the user / matched from the form. */
@@ -124,12 +133,57 @@ export const AVIONICS_ROWS: AvionicsRow[] = [
 const ADSB_NONCOMPLIANT_PENALTY = -7000
 const IFR_BUNDLE_BONUS = 2500
 const DEFAULT_AIRFRAME_CAP_PCT = 0.4
+/** Glass that is not integrated with an LPV navigator and coupled autopilot. */
+const PARTIAL_INTEGRATION_FACTOR = 0.9
+
+const FACTORY_PACKAGES = new Set([
+  'Avidyne Entegra',
+  'Factory avionics plus ADS-B',
+  'Factory Cirrus Perspective plus ADS-B',
+])
+
+/** Max factory quantity treated as baseline, keyed by table item name. */
+const FACTORY_PACKAGE_ITEMS: Record<string, Record<string, number>> = {
+  'Avidyne Entegra': {
+    'Avidyne Entegra R9': 1,
+    'Garmin GNS 430W': 2,
+    'Genesys S-TEC 55X': 1,
+  },
+  'Factory avionics plus ADS-B': {
+    'Avidyne Entegra R9': 1,
+    'Garmin GNS 430W': 2,
+    'Genesys S-TEC 55X': 1,
+    'Garmin GTX 345 (1090ES In/Out)': 1,
+  },
+  'Factory Cirrus Perspective plus ADS-B': {
+    'Garmin G1000': 1,
+    'Garmin G1000 NXi': 1,
+    'Garmin GFC 700': 1,
+    'Garmin GTX 345 (1090ES In/Out)': 1,
+  },
+}
+
+const FACTORY_PACKAGE_ADSB = new Set([
+  'Factory avionics plus ADS-B',
+  'Factory Cirrus Perspective plus ADS-B',
+])
 
 export interface AvionicsLineItem {
   item: string
   category: string
   qty: number
   valueAdd: number
+  factoryBaseline?: boolean
+}
+
+export interface AvionicsContext {
+  baseAirframeValue?: number
+  make?: string
+  model?: string
+  year?: string | number
+  avionicsPackage?: string
+  installYear?: string | number | null
+  installQuality?: string | null
 }
 
 export interface AvionicsResult {
@@ -147,13 +201,115 @@ export interface AvionicsResult {
   summary: string
 }
 
-/** Per-item retained-value decay → current dollar add. */
-export function itemValueAdd(row: AvionicsRow): number {
+export const INSTALL_QUALITY_FACTORS: Record<string, number> = {
+  Unknown: 1,
+  'Excellent — documented shop install': 1.1,
+  'Good — typical professional install': 1,
+  'Fair — mixed or incomplete paperwork': 0.85,
+  'Poor — questionable install': 0.7,
+}
+
+const PACKAGE_BASELINE_AGE = 4
+const PACKAGE_ANNUAL_DECAY = 0.05
+const PACKAGE_FLOOR_PCT = 0.35
+
+export function parseInstallYear(value: string | number | null | undefined): number | null {
+  const year = typeof value === 'number' ? value : parseInt(String(value || '').replace(/[^0-9]/g, ''), 10)
+  const now = new Date().getFullYear()
+  if (!Number.isFinite(year) || year < 1930 || year > now) return null
+  return year
+}
+
+export function yearsSinceInstallYear(installYear: string | number | null | undefined): number | null {
+  const year = parseInstallYear(installYear)
+  if (year == null) return null
+  return Math.max(0, new Date().getFullYear() - year)
+}
+
+export function installQualityFactor(quality: string | null | undefined): number {
+  const key = (quality || '').trim()
+  if (!key) return 1
+  return INSTALL_QUALITY_FACTORS[key] ?? 1
+}
+
+/** Per-item retained-value decay → current resale dollar add, not installed cost. */
+export function itemValueAdd(row: AvionicsRow, yearsSinceInstall?: number | null): number {
+  const years = yearsSinceInstall == null ? row.yearsSinceInstall : Math.max(0, yearsSinceInstall)
   const retained = Math.max(
     row.floorPct,
-    row.retainedNew * Math.pow(1 - row.annualDecay, row.yearsSinceInstall),
+    row.retainedNew * Math.pow(1 - row.annualDecay, years),
   )
   return Math.round(row.installedCost * retained)
+}
+
+/** Age and quality adjust a package resale preset. Blank year keeps the table age. */
+export function adjustedPackageValue(
+  packageValue: number,
+  installYear?: string | number | null,
+  installQuality?: string | null,
+): number {
+  if (packageValue <= 0) return 0
+  const years = yearsSinceInstallYear(installYear)
+  let aged = packageValue
+  if (years != null) {
+    const baseline = Math.pow(1 - PACKAGE_ANNUAL_DECAY, PACKAGE_BASELINE_AGE)
+    const retained = Math.max(PACKAGE_FLOOR_PCT, Math.pow(1 - PACKAGE_ANNUAL_DECAY, years))
+    aged = Math.round(packageValue * (retained / baseline))
+  }
+  return Math.round(aged * installQualityFactor(installQuality))
+}
+
+export function isFactoryAvionicsPackage(pkg: string | undefined | null): boolean {
+  return FACTORY_PACKAGES.has((pkg || '').trim())
+}
+
+/** Cap a positive avionics add at a share of the aircraft's own value. */
+export function capPositiveAvionicsValue(
+  positiveValue: number,
+  baseAirframeValue?: number,
+): { cap: number | null; capped: number } {
+  if (!baseAirframeValue || baseAirframeValue <= 0) {
+    return { cap: null, capped: positiveValue }
+  }
+  const cap = Math.round(baseAirframeValue * DEFAULT_AIRFRAME_CAP_PCT)
+  return { cap, capped: Math.min(positiveValue, cap) }
+}
+
+function factoryQuota(context: AvionicsContext, selected: string[]): Map<string, number> {
+  const quota = new Map<string, number>()
+  const pkg = (context.avionicsPackage || '').trim()
+  const packageItems = FACTORY_PACKAGE_ITEMS[pkg]
+  if (packageItems) {
+    for (const [item, qty] of Object.entries(packageItems)) quota.set(item, qty)
+    return quota
+  }
+
+  if (!isCirrusAircraft(context.make || '', context.model || '')) return quota
+  const panel = inferSubjectCirrusPanel({
+    make: context.make || '',
+    model: context.model || '',
+    year: context.year,
+    avionics: selected,
+    avionicsPackage: context.avionicsPackage,
+  })
+  if (panel === 'avidyne') {
+    quota.set('Avidyne Entegra R9', 1)
+    quota.set('Garmin GNS 430W', 1)
+  } else if (panel === 'perspective') {
+    quota.set('Garmin G1000', 1)
+    quota.set('Garmin G1000 NXi', 1)
+    quota.set('Garmin GFC 700', 1)
+  }
+  return quota
+}
+
+function factoryProvidesIfr(quota: Map<string, number>, context: AvionicsContext): boolean {
+  if (isFactoryAvionicsPackage(context.avionicsPackage)) return true
+  return quota.size > 0
+}
+
+function factoryProvidesAdsb(context: AvionicsContext): boolean {
+  return FACTORY_PACKAGE_ADSB.has((context.avionicsPackage || '').trim())
 }
 
 /** Find the adjustment row matching a form avionics display-name string. */
@@ -169,12 +325,18 @@ function findRow(name: string): AvionicsRow | undefined {
  * avionics display-name strings (as produced by the valuation form).
  *
  * @param selected  Avionics display names (e.g. ["GTN 750Xi", "Garmin GFC 500"]).
- * @param baseAirframeValue  Optional base airframe value to apply the airframe cap.
+ * @param baseOrContext  Optional base airframe value, or aircraft/package context.
  */
 export function computeAvionicsAdjustment(
   selected: string[],
-  baseAirframeValue?: number,
+  baseOrContext?: number | AvionicsContext,
 ): AvionicsResult {
+  const context: AvionicsContext =
+    typeof baseOrContext === 'number'
+      ? { baseAirframeValue: baseOrContext }
+      : baseOrContext || {}
+  const baseAirframeValue = context.baseAirframeValue
+
   const counts = new Map<string, number>()
   for (const s of selected) {
     const row = findRow(s)
@@ -187,27 +349,85 @@ export function computeAvionicsAdjustment(
     counts.delete('Known ice / inadvertent TKS')
   }
 
-  const lineItems: AvionicsLineItem[] = []
-  let sumAdds = 0
-  let hasAdsbOut = false
+  const quota = factoryQuota(context, selected)
+  const factoryIfr = factoryProvidesIfr(quota, context)
+  const installYears = yearsSinceInstallYear(context.installYear)
+  const qualityFactor = installQualityFactor(context.installQuality)
+
+  const pending: Array<AvionicsLineItem & { glassPfd: boolean }> = []
+  let hasAdsbOut = factoryProvidesAdsb(context)
   let hasLpvNav = false
   let hasCoupledAp = false
+  let upgradeLpv = false
+  let upgradeAp = false
 
   for (const [item, qty] of counts) {
     const row = AVIONICS_ROWS.find((r) => r.item === item)!
-    const each = itemValueAdd(row)
-    const valueAdd = each * qty
-    sumAdds += valueAdd
+    const factoryQty = Math.min(qty, quota.get(row.item) || 0)
+    const upgradeQty = qty - factoryQty
     if (row.adsbOut) hasAdsbOut = true
     if (row.lpvWaas) hasLpvNav = true
     if (row.coupledAp) hasCoupledAp = true
-    lineItems.push({ item: row.item, category: row.category, qty, valueAdd })
+    if (upgradeQty > 0 && row.lpvWaas) upgradeLpv = true
+    if (upgradeQty > 0 && row.coupledAp) upgradeAp = true
+
+    if (factoryQty > 0) {
+      pending.push({
+        item: row.item,
+        category: row.category,
+        qty: factoryQty,
+        valueAdd: 0,
+        factoryBaseline: true,
+        glassPfd: row.glassPfd,
+      })
+    }
+    if (upgradeQty > 0) {
+      pending.push({
+        item: row.item,
+        category: row.category,
+        qty: upgradeQty,
+        valueAdd: itemValueAdd(row, installYears) * upgradeQty,
+        glassPfd: row.glassPfd,
+      })
+    }
+  }
+
+  // Incomplete integration: glass without both an LPV navigator and a coupled AP.
+  const integrated = hasLpvNav && hasCoupledAp
+  const lineItems: AvionicsLineItem[] = []
+  let sumAdds = 0
+  let integrationHaircut = false
+  for (const li of pending) {
+    let valueAdd = li.valueAdd
+    if (li.glassPfd && !li.factoryBaseline && !integrated && valueAdd > 0) {
+      valueAdd = Math.round(valueAdd * PARTIAL_INTEGRATION_FACTOR)
+      integrationHaircut = true
+    }
+    if (!li.factoryBaseline && valueAdd > 0 && qualityFactor !== 1) {
+      valueAdd = Math.round(valueAdd * qualityFactor)
+    }
+    sumAdds += valueAdd
+    lineItems.push({
+      item: li.item,
+      category: li.category,
+      qty: li.qty,
+      valueAdd,
+      factoryBaseline: li.factoryBaseline,
+    })
   }
 
   // Rule 1: ADS-B Out gate — penalty if no ADS-B Out source present.
-  const adsbPenalty = hasAdsbOut ? 0 : ADSB_NONCOMPLIANT_PENALTY
-  // Rule 2: IFR capability bundle — LPV navigator + coupled AP.
-  const ifrBundleBonus = hasLpvNav && hasCoupledAp ? IFR_BUNDLE_BONUS : 0
+  // A factory-package selection already prices the panel as baseline, including
+  // the package-path treatment that does not add this itemized penalty.
+  const adsbPenalty =
+    hasAdsbOut || isFactoryAvionicsPackage(context.avionicsPackage)
+      ? 0
+      : ADSB_NONCOMPLIANT_PENALTY
+  // Rule 2: IFR capability bundle — LPV navigator + coupled AP, unless factory.
+  const ifrBundleBonus =
+    hasLpvNav && hasCoupledAp && (!factoryIfr || upgradeLpv || upgradeAp)
+      ? Math.round(IFR_BUNDLE_BONUS * qualityFactor)
+      : 0
 
   const rawValue = sumAdds + ifrBundleBonus + adsbPenalty
 
@@ -215,24 +435,36 @@ export function computeAvionicsAdjustment(
   let cap: number | null = null
   let appliedValue = rawValue
   if (baseAirframeValue && baseAirframeValue > 0) {
-    cap = Math.round(baseAirframeValue * DEFAULT_AIRFRAME_CAP_PCT)
+    const capped = capPositiveAvionicsValue(Math.max(0, sumAdds + ifrBundleBonus), baseAirframeValue)
+    cap = capped.cap
     // Only cap the positive portion; a penalty should still apply in full.
-    const positive = Math.max(0, sumAdds + ifrBundleBonus)
-    const cappedPositive = Math.min(positive, cap)
-    appliedValue = cappedPositive + adsbPenalty
+    appliedValue = capped.capped + adsbPenalty
   }
 
   const fmt = (n: number) => (n < 0 ? '-$' : '+$') + Math.abs(n).toLocaleString('en-US')
   const lines = lineItems
-    .map((li) => `- ${li.item}${li.qty > 1 ? ` x${li.qty}` : ''}: ${fmt(li.valueAdd)}`)
+    .map((li) => {
+      const qty = li.qty > 1 ? ` x${li.qty}` : ''
+      const factory = li.factoryBaseline ? ' (factory baseline, already in comps)' : ''
+      return `- ${li.item}${qty}: ${fmt(li.valueAdd)}${factory}`
+    })
     .join('\n')
   const ruleLines: string[] = []
   if (ifrBundleBonus) ruleLines.push(`- IFR capability bundle (LPV nav + coupled AP): ${fmt(ifrBundleBonus)}`)
   if (adsbPenalty) ruleLines.push(`- ADS-B Out NON-COMPLIANT penalty: ${fmt(adsbPenalty)}`)
+  if (installYears != null) {
+    ruleLines.push(`- Depreciated from install year ${parseInstallYear(context.installYear)} (${installYears} years)`)
+  }
+  if (qualityFactor !== 1) {
+    ruleLines.push(`- Install quality (${(context.installQuality || '').trim()}): ${Math.round(qualityFactor * 100)}% of table resale`)
+  }
+  if (integrationHaircut) {
+    ruleLines.push('- Partial integration: glass without LPV nav + coupled AP recovers 90% of table resale')
+  }
   if (cap !== null && rawValue > cap) ruleLines.push(`- Airframe cap applied (40% of base = ${fmt(cap)})`)
 
   const summary =
-    'DETERMINISTIC AVIONICS VALUE (use these exact figures; do not re-estimate avionics):\n' +
+    'DETERMINISTIC AVIONICS RESALE VALUE (depreciated market add, not installed cost; use these exact figures; do not re-estimate avionics):\n' +
     (lines || '- (no recognized avionics with table coefficients)') +
     (ruleLines.length ? '\n' + ruleLines.join('\n') : '') +
     `\nTotal avionics adjustment to apply: ${fmt(appliedValue)}\n`

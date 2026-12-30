@@ -271,6 +271,28 @@ test('itemized avionics skip the panel-package dollar add', async ({ page }) => 
   await expect(valuationResult(page)).not.toContainText('+$45,000')
 })
 
+test('install year and install quality fields sit under the avionics panel', async ({ page }) => {
+  await openTab(page, 'val')
+  const form = pane(page, 'val')
+  await expect(field(form, 'Avionics panel')).toBeVisible()
+  await expect(field(form, 'Install year')).toBeVisible()
+  await expect(field(form, 'Install quality')).toBeVisible()
+  await field(form, 'Install year').fill('2018')
+  await field(form, 'Install quality').selectOption('Poor — questionable install')
+  await expect(field(form, 'Install year')).toHaveValue('2018')
+  await expect(field(form, 'Install quality')).toHaveValue('Poor — questionable install')
+})
+
+test('poor install quality lowers the modern Garmin package add', async ({ page }) => {
+  await fillMidtimeValuation(page, {
+    avionicsPackage: 'Modern Garmin suite (GTN + glass + GFC autopilot)',
+  })
+  await field(pane(page, 'val'), 'Install quality').selectOption('Poor — questionable install')
+  await submitValuation(page)
+  await expectValuationDollars(page, 327_000, 352_000, 312_000)
+  await expect(valuationResult(page)).toContainText('+$31,500')
+})
+
 test('avionics panel dropdown lists factory Entegra and factory plus ADS-B', async ({ page }) => {
   await openTab(page, 'val')
   const panel = field(pane(page, 'val'), 'Avionics panel')
@@ -331,6 +353,27 @@ test('factory Cirrus Perspective plus ADS-B stays on the factory baseline', asyn
   await expect(result).not.toContainText('+$60,000')
   await expect(result).not.toContainText('Modern glass premium')
   await expect(result).not.toContainText('+5%')
+})
+
+test('factory package plus itemized factory boxes stays on the factory baseline', async ({ page }) => {
+  await fillMidtimeValuation(page, {
+    make: 'Cirrus',
+    model: 'SR22',
+    year: '2007',
+    avionicsPackage: 'Factory avionics plus ADS-B',
+  })
+  await checkAvionics(page, 'Entegra PFD/MFD (R9)')
+  await submitValuation(page)
+  await expectValuationDollars(
+    page,
+    AI_BASELINE.fairMarketValue,
+    AI_BASELINE.sellerAsk,
+    AI_BASELINE.buyerTarget,
+  )
+  const result = valuationResult(page)
+  await expect(result.locator('.metric').filter({ hasText: 'Avionics' })).toContainText('0%')
+  await expect(result).not.toContainText('+$45,000')
+  await expect(result).not.toContainText('+$60,000')
 })
 
 test('Avidyne Entegra stays on the factory baseline', async ({ page }) => {

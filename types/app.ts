@@ -215,6 +215,8 @@ export interface ValuationRequest {
   damage: string
   outOfAnnual: boolean
   avionicsPackage: string
+  installYear: string
+  installQuality: string
   clientId: string
   email: string | null
   engineModel: string
