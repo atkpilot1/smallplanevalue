@@ -49,6 +49,7 @@ test.describe('snapshots', { tag: '@snapshot' }, () => {
     await expectShot(page.locator('.hero'), 'hero')
     await expectShot(page.locator('#why'), 'why', { hideFixedNav: true })
     await expectShot(page.locator('#how-it-works'), 'how-it-works', { hideFixedNav: true })
+    await expectShot(page.locator('#pricing'), 'pricing', { hideFixedNav: true })
     await expectShot(page.locator('#tools'), 'tools', { hideFixedNav: true })
     await expectShot(page.locator('#aircraft-types'), 'aircraft-types', { hideFixedNav: true })
     await expectShot(page.locator('.disclaimer'), 'disclaimer', { hideFixedNav: true })

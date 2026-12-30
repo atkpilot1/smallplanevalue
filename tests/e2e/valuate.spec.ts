@@ -1,5 +1,5 @@
 import { test, expect } from './fixtures'
-import { failAnthropic, getAnthropicValuateHits } from './anthropic'
+import { delayAnthropicValuate, failAnthropic, getAnthropicValuateHits } from './anthropic'
 import {
   accountDialog,
   fetchOtp,
@@ -88,6 +88,11 @@ test.describe('login required', () => {
     await expect(field(pane(page, 'val'), 'Model')).toHaveValue('172S')
     await expect(valuationResult(page)).not.toContainText('AIRCRAFT VALUATION')
 
+    const session = await page.evaluate(() => JSON.parse(localStorage.getItem('spv-auth') || 'null'))
+    const userId = session?.user?.id as string | undefined
+    if (!userId) throw new Error('OTP session had no user id')
+    await setProfile(userId, { credit_balance: 5 })
+
     await submitValuation(page)
   })
 })
@@ -101,6 +106,37 @@ test.describe('signed in', () => {
     await expect(manageAccountButton(page)).toBeVisible({ timeout: 15_000 })
   })
 
+test('valuation wait screen shows a large AirLogbooks name and airlogbooks.com link', async ({ page }) => {
+  delayAnthropicValuate(8_000)
+  await fillMidtimeValuation(page)
+  await pane(page, 'val').getByRole('button', { name: 'Get honest valuation' }).click()
+
+  const tip = page.locator('#v-partner-tip')
+  await expect(tip).toBeVisible()
+  await expect(tip).toContainText('Did you know? Digitized logbooks often make aircraft easier to sell')
+  const nameLink = tip.getByRole('link', { name: 'AirLogbooks', exact: true })
+  const siteLink = tip.getByRole('link', { name: 'airlogbooks.com', exact: true })
+  await expect(nameLink).toBeVisible()
+  await expect(siteLink).toBeVisible()
+  await expect(nameLink).toHaveAttribute('href', /https:\/\/airlogbooks\.com\/?\?/)
+  await expect(siteLink).toHaveAttribute('href', /https:\/\/airlogbooks\.com\/?\?/)
+
+  const desktopName = await nameLink.evaluate((el) => parseFloat(getComputedStyle(el).fontSize))
+  const desktopUrl = await siteLink.evaluate((el) => parseFloat(getComputedStyle(el).fontSize))
+  expect(desktopName).toBeGreaterThanOrEqual(32)
+  expect(desktopUrl).toBeGreaterThanOrEqual(18)
+
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect(nameLink).toBeVisible()
+  await expect(siteLink).toBeVisible()
+  const mobileName = await nameLink.evaluate((el) => parseFloat(getComputedStyle(el).fontSize))
+  const mobileUrl = await siteLink.evaluate((el) => parseFloat(getComputedStyle(el).fontSize))
+  expect(mobileName).toBeGreaterThanOrEqual(28)
+  expect(mobileUrl).toBeGreaterThanOrEqual(18)
+
+  await expect(valuationResult(page)).toContainText('AIRCRAFT VALUATION', { timeout: 20_000 })
+})
+
 test('parse listing auto-fills identity, times, and G1000', async ({ page }) => {
   await openTab(page, 'val')
   const form = pane(page, 'val')
@@ -113,6 +149,29 @@ test('parse listing auto-fills identity, times, and G1000', async ({ page }) => 
   await expect(field(form, 'Engine SMOH (hrs)')).toHaveValue('850')
   await openAvionics(page)
   await expect(form.getByRole('checkbox', { name: 'G1000', exact: true })).toBeChecked()
+})
+
+test('pasted listing fills last annual month and year', async ({ page }) => {
+  await openTab(page, 'val')
+  const form = pane(page, 'val')
+  await field(form, 'Paste a listing').fill(
+    [
+      '2007 CIRRUS SR22-G3 TURBO',
+      'Registration: N423SR',
+      'Total Airframe Time: 2,656.9 hours',
+      'Approximately 300 flight hours SMOH',
+      'Annual inspection completed June 2026',
+      'Inspection Status Annual: June 2026',
+    ].join('\n'),
+  )
+  await form.getByRole('button', { name: 'Auto-fill from listing' }).click()
+  await expect(field(form, 'Make')).toHaveValue('CIRRUS')
+  await expect(field(form, 'Model')).toHaveValue('SR22-G3 TURBO')
+  await expect(field(form, 'Year')).toHaveValue('2007')
+  await expect(field(form, /total time/i)).toHaveValue('2656.9')
+  await expect(field(form, 'Engine SMOH (hrs)')).toHaveValue('300')
+  await expect(form.locator('#v-annual-month')).toHaveValue('06')
+  await expect(form.locator('#v-annual-year')).toHaveValue('2026')
 })
 
 test('parse listing failure alerts the user', async ({ page, consoleGuard }) => {
@@ -177,6 +236,132 @@ test('itemized avionics skip the panel-package dollar add', async ({ page }) => 
   await expect(valuationResult(page)).not.toContainText('+$45,000')
 })
 
+test('install year and install quality fields sit under the avionics panel', async ({ page }) => {
+  await openTab(page, 'val')
+  const form = pane(page, 'val')
+  await expect(field(form, 'Avionics panel')).toBeVisible()
+  await expect(field(form, 'Install year')).toBeVisible()
+  await expect(field(form, 'Install quality')).toBeVisible()
+  await field(form, 'Install year').fill('2018')
+  await field(form, 'Install quality').selectOption('Poor — questionable install')
+  await expect(field(form, 'Install year')).toHaveValue('2018')
+  await expect(field(form, 'Install quality')).toHaveValue('Poor — questionable install')
+})
+
+test('poor install quality lowers the modern Garmin package add', async ({ page }) => {
+  await fillMidtimeValuation(page, {
+    avionicsPackage: 'Modern Garmin suite (GTN + glass + GFC autopilot)',
+  })
+  await field(pane(page, 'val'), 'Install quality').selectOption('Poor — questionable install')
+  await submitValuation(page)
+  await expectValuationDollars(page, 327_000, 352_000, 312_000)
+  await expect(valuationResult(page)).toContainText('+$31,500')
+})
+
+test('avionics panel dropdown lists factory Entegra and factory plus ADS-B', async ({ page }) => {
+  await openTab(page, 'val')
+  const panel = field(pane(page, 'val'), 'Avionics panel')
+  await expect(
+    panel.locator('option', { hasText: 'Avidyne Entegra — 2003–2007 factory; 2008 if still Entegra' }),
+  ).toHaveCount(1)
+  await expect(
+    panel.locator('option', { hasText: 'Factory avionics plus ADS-B — 2007 Entegra, dual GNS 430W, S-TEC 55X' }),
+  ).toHaveCount(1)
+  await expect(
+    panel.locator('option', { hasText: 'Factory Cirrus Perspective plus ADS-B — 2008 option, 2009–2016 standard' }),
+  ).toHaveCount(1)
+})
+
+test('factory avionics plus ADS-B stays on the factory baseline', async ({ page }) => {
+  await fillMidtimeValuation(page, {
+    make: 'Cirrus',
+    model: 'SR22',
+    year: '2007',
+    avionicsPackage: 'Factory avionics plus ADS-B',
+    asking: '400000',
+  })
+  await submitValuation(page)
+  await expectValuationDollars(
+    page,
+    AI_BASELINE.fairMarketValue,
+    AI_BASELINE.sellerAsk,
+    AI_BASELINE.buyerTarget,
+  )
+  const result = valuationResult(page)
+  await expect(result).toContainText('Factory avionics plus ADS-B')
+  await expect(result.locator('.metric').filter({ hasText: 'Avionics' })).toContainText('0%')
+  await expect(result).not.toContainText('+$45,000')
+  await expect(result).not.toContainText('+$60,000')
+  await expect(result).not.toContainText('Modern glass premium')
+  await expect(result).not.toContainText('+5%')
+  await expect(result).not.toContainText('above-average avionics')
+})
+
+test('factory Cirrus Perspective plus ADS-B stays on the factory baseline', async ({ page }) => {
+  await fillMidtimeValuation(page, {
+    make: 'Cirrus',
+    model: 'SR22',
+    year: '2010',
+    avionicsPackage: 'Factory Cirrus Perspective plus ADS-B',
+  })
+  await submitValuation(page)
+  await expectValuationDollars(
+    page,
+    AI_BASELINE.fairMarketValue,
+    AI_BASELINE.sellerAsk,
+    AI_BASELINE.buyerTarget,
+  )
+  const result = valuationResult(page)
+  await expect(result).toContainText('Factory Cirrus Perspective plus ADS-B')
+  await expect(result.locator('.metric').filter({ hasText: 'Avionics' })).toContainText('0%')
+  await expect(result).not.toContainText('+$45,000')
+  await expect(result).not.toContainText('+$60,000')
+  await expect(result).not.toContainText('Modern glass premium')
+  await expect(result).not.toContainText('+5%')
+})
+
+test('factory package plus itemized factory boxes stays on the factory baseline', async ({ page }) => {
+  await fillMidtimeValuation(page, {
+    make: 'Cirrus',
+    model: 'SR22',
+    year: '2007',
+    avionicsPackage: 'Factory avionics plus ADS-B',
+  })
+  await checkAvionics(page, 'Entegra PFD/MFD (R9)')
+  await submitValuation(page)
+  await expectValuationDollars(
+    page,
+    AI_BASELINE.fairMarketValue,
+    AI_BASELINE.sellerAsk,
+    AI_BASELINE.buyerTarget,
+  )
+  const result = valuationResult(page)
+  await expect(result.locator('.metric').filter({ hasText: 'Avionics' })).toContainText('0%')
+  await expect(result).not.toContainText('+$45,000')
+  await expect(result).not.toContainText('+$60,000')
+})
+
+test('Avidyne Entegra stays on the factory baseline', async ({ page }) => {
+  await fillMidtimeValuation(page, {
+    make: 'Cirrus',
+    model: 'SR22',
+    year: '2007',
+    avionicsPackage: 'Avidyne Entegra',
+  })
+  await submitValuation(page)
+  await expectValuationDollars(
+    page,
+    AI_BASELINE.fairMarketValue,
+    AI_BASELINE.sellerAsk,
+    AI_BASELINE.buyerTarget,
+  )
+  const result = valuationResult(page)
+  await expect(result).toContainText('Avidyne Entegra')
+  await expect(result.locator('.metric').filter({ hasText: 'Avionics' })).toContainText('0%')
+  await expect(result).not.toContainText('Modern glass premium')
+  await expect(result).not.toContainText('+5%')
+})
+
 test('missing logbooks apply a −18% records adjustment', async ({ page }) => {
   await fillMidtimeValuation(page, { logbooks: 'Missing / incomplete' })
   await submitValuation(page)
@@ -236,6 +421,92 @@ test('IO-550 conversion on a pre-1996 Bonanza adds the STC premium', async ({ pa
   await expect(page.getByTestId('engine-tbo-note')).toContainText(/IO-550|TBO/i, { timeout: 10_000 })
   await submitValuation(page)
   // Mid-time engine adj is $0. STC premium at 50% life: $26,500 → $27,000.
+  await expectValuationDollars(page, 322_000, 347_000, 307_000)
+  await expect(valuationResult(page)).toContainText('IO-550 conversion')
+  await expect(valuationResult(page)).toContainText('+$27,000')
+})
+
+test('factory Cirrus SR22 IO-550-N is standard equipment, not a conversion', async ({ page }) => {
+  await lookupN(page, '22G3')
+  await expect(lookupResult(page)).toContainText('SR22')
+  await lookupResult(page).getByRole('button', { name: 'Get valuation' }).click()
+  await expect(field(pane(page, 'val'), 'Engine')).toHaveValue(/IO-550-N/)
+  await expect(page.getByTestId('engine-tbo-note')).toContainText(/IO-550|TBO/i, { timeout: 10_000 })
+  await field(pane(page, 'val'), 'Engine SMOH (hrs)').fill('1100')
+  await submitValuation(page)
+  await expectValuationDollars(
+    page,
+    AI_BASELINE.fairMarketValue,
+    AI_BASELINE.sellerAsk,
+    AI_BASELINE.buyerTarget,
+  )
+  await expect(valuationResult(page)).not.toContainText('IO-550 conversion')
+})
+
+test('factory Cirrus SR22T TSIO-550-K is standard equipment, not a conversion', async ({ page }) => {
+  await lookupN(page, '22T')
+  await expect(lookupResult(page)).toContainText('SR22T')
+  await lookupResult(page).getByRole('button', { name: 'Get valuation' }).click()
+  await expect(field(pane(page, 'val'), 'Engine')).toHaveValue(/TSIO-550-K/)
+  await expect(page.getByTestId('engine-tbo-note')).toContainText(/TSIO-550|TBO/i, { timeout: 10_000 })
+  await field(pane(page, 'val'), 'Engine SMOH (hrs)').fill('900')
+  await submitValuation(page)
+  await expectValuationDollars(
+    page,
+    AI_BASELINE.fairMarketValue,
+    AI_BASELINE.sellerAsk,
+    AI_BASELINE.buyerTarget,
+  )
+  await expect(valuationResult(page)).not.toContainText('IO-550 conversion')
+})
+
+test('factory SR22TN Tornado Alley does not add a turbo-normalized premium', async ({ page }) => {
+  await fillValuation(page, {
+    make: 'Cirrus',
+    model: 'SR22TN',
+    year: '2007',
+    smoh: '1000',
+    notes: 'Continental IO-550-N Tornado Alley Turbo-Normalized',
+  })
+  await submitValuation(page)
+  await expectValuationDollars(
+    page,
+    AI_BASELINE.fairMarketValue,
+    AI_BASELINE.sellerAsk,
+    AI_BASELINE.buyerTarget,
+  )
+  await expect(valuationResult(page)).not.toContainText('Turbonormalized IO-550')
+  await expect(valuationResult(page)).not.toContainText('IO-550 conversion')
+})
+
+test('factory 1998 Bonanza IO-550 without conversion evidence stays on the baseline', async ({ page }) => {
+  await fillValuation(page, {
+    make: 'Beech',
+    model: 'A36',
+    year: '1998',
+    smoh: '1000',
+    notes: 'Continental IO-550-B',
+  })
+  await submitValuation(page)
+  await expectValuationDollars(
+    page,
+    AI_BASELINE.fairMarketValue,
+    AI_BASELINE.sellerAsk,
+    AI_BASELINE.buyerTarget,
+  )
+  await expect(valuationResult(page)).not.toContainText('IO-550 conversion')
+})
+
+test('Cirrus IO-550 conversion still adds the STC premium when conversion evidence is present', async ({ page }) => {
+  await fillValuation(page, {
+    make: 'Cirrus',
+    model: 'SR22',
+    year: '2008',
+    smoh: '1000',
+    conversion: 'IO-550 conversion',
+  })
+  await expect(page.getByTestId('engine-tbo-note')).toContainText(/IO-550|TBO/i, { timeout: 10_000 })
+  await submitValuation(page)
   await expectValuationDollars(page, 322_000, 347_000, 307_000)
   await expect(valuationResult(page)).toContainText('IO-550 conversion')
   await expect(valuationResult(page)).toContainText('+$27,000')
@@ -356,8 +627,7 @@ test.describe('valuation counter', () => {
 
     await manageAccountButton(page).click()
     await expect(accountDialog(page).getByLabel('Valuations run')).toHaveText('2')
-    await expect(accountDialog(page).getByLabel('Free remaining')).toHaveText('1')
-    await expect(accountDialog(page).getByLabel('Paid credits')).toHaveText('0')
+    await expect(accountDialog(page).getByLabel('Paid credits')).toHaveText('18')
   })
 
   test('Anthropic 500 does not increment the account counter', async ({ page, consoleGuard }) => {
@@ -391,17 +661,13 @@ test.describe('valuation counter', () => {
 })
 
 test.describe('credit gate', () => {
-  test('three free valuations then the fourth is 402 and skips Anthropic', async ({ page, consoleGuard }) => {
+  test('a signed-in account with no credits is 402 and skips Anthropic', async ({ page, consoleGuard }) => {
     consoleGuard.allow(402)
     const { userId } = await seedAdminSession(page)
+    await setProfile(userId, { valuation_count: 0, credit_balance: 0 })
     await openApp(page)
     await expect(manageAccountButton(page)).toBeVisible({ timeout: 15_000 })
     await fillMidtimeValuation(page)
-
-    await submitValuation(page)
-    await submitValuation(page)
-    await submitValuation(page)
-    expect((await fetchProfile(userId))?.valuation_count).toBe(3)
 
     const before = getAnthropicValuateHits()
     const resP = page.waitForResponse((r) => r.url().includes('/api/valuate') && r.request().method() === 'POST')
@@ -410,17 +676,17 @@ test.describe('credit gate', () => {
     expect(res.status()).toBe(402)
     expect(getAnthropicValuateHits()).toBe(before)
     await expect(paywallDialog(page)).toBeVisible()
-    await expect(paywallDialog(page)).toContainText(/3 free valuations/i)
-    await expect(paywallDialog(page).getByRole('button', { name: '1 valuation — $24' })).toBeVisible()
-    await expect(paywallDialog(page).getByRole('button', { name: '5 valuations — $75' })).toBeVisible()
+    await expect(paywallDialog(page)).toContainText(/\$29\.95/)
+    await expect(paywallDialog(page).getByRole('button', { name: '1 detailed valuation — $29.95' })).toBeVisible()
+    await expect(paywallDialog(page).getByRole('button', { name: '5 detailed valuations — $119.95' })).toBeVisible()
     await expect(valuationResult(page)).not.toContainText('Failed:')
-    expect((await fetchProfile(userId))?.valuation_count).toBe(3)
+    expect((await fetchProfile(userId))?.valuation_count).toBe(0)
   })
 
-  test('Anthropic 500 on the third free does not consume', async ({ page, consoleGuard }) => {
+  test('Anthropic 500 does not consume a paid credit', async ({ page, consoleGuard }) => {
     consoleGuard.allow(502, /Valuation error/)
     const { userId } = await seedAdminSession(page)
-    await setProfile(userId, { valuation_count: 2, credit_balance: 0 })
+    await setProfile(userId, { valuation_count: 0, credit_balance: 1 })
     await openApp(page)
     await expect(manageAccountButton(page)).toBeVisible({ timeout: 15_000 })
 
@@ -428,27 +694,27 @@ test.describe('credit gate', () => {
     await fillMidtimeValuation(page)
     await pane(page, 'val').getByRole('button', { name: 'Get honest valuation' }).click()
     await expect(valuationResult(page)).toContainText('Failed:', { timeout: 20_000 })
-    expect((await fetchProfile(userId))?.valuation_count).toBe(2)
-    expect((await fetchProfile(userId))?.credit_balance ?? 0).toBe(0)
+    expect((await fetchProfile(userId))?.valuation_count).toBe(0)
+    expect((await fetchProfile(userId))?.credit_balance ?? 0).toBe(1)
   })
 
-  test('paid credit is consumed after the free three', async ({ page }) => {
+  test('paid credit is consumed on a successful valuation', async ({ page }) => {
     const { userId } = await seedAdminSession(page)
-    await setProfile(userId, { valuation_count: 3, credit_balance: 1 })
+    await setProfile(userId, { valuation_count: 0, credit_balance: 1 })
     await openApp(page)
     await expect(manageAccountButton(page)).toBeVisible({ timeout: 15_000 })
     await fillMidtimeValuation(page)
     await submitValuation(page)
 
     const profile = await fetchProfile(userId)
-    expect(profile?.valuation_count).toBe(4)
+    expect(profile?.valuation_count).toBe(1)
     expect(profile?.credit_balance).toBe(0)
   })
 
-  test('no paid credits after the free three opens the paywall', async ({ page, consoleGuard }) => {
+  test('no paid credits opens the paywall', async ({ page, consoleGuard }) => {
     consoleGuard.allow(402)
     const { userId } = await seedAdminSession(page)
-    await setProfile(userId, { valuation_count: 3, credit_balance: 0 })
+    await setProfile(userId, { valuation_count: 0, credit_balance: 0 })
     await openApp(page)
     await expect(manageAccountButton(page)).toBeVisible({ timeout: 15_000 })
     await fillMidtimeValuation(page)
@@ -458,26 +724,26 @@ test.describe('credit gate', () => {
     await expect(paywallDialog(page)).toBeVisible()
     await expect(valuationResult(page)).not.toContainText('AIRCRAFT VALUATION')
     expect(getAnthropicValuateHits()).toBe(before)
-    expect((await fetchProfile(userId))?.valuation_count).toBe(3)
+    expect((await fetchProfile(userId))?.valuation_count).toBe(0)
   })
 
-  test('accounts have independent free and paid balances', async ({ page, consoleGuard }) => {
+  test('accounts have independent paid balances', async ({ page, consoleGuard }) => {
     consoleGuard.allow(402)
     const a = await seedAdminSession(page)
-    await setProfile(a.userId, { valuation_count: 3, credit_balance: 1 })
+    await setProfile(a.userId, { valuation_count: 0, credit_balance: 1 })
     await openApp(page)
     await expect(manageAccountButton(page)).toBeVisible({ timeout: 15_000 })
     await fillMidtimeValuation(page)
     await submitValuation(page)
-    expect(await fetchProfile(a.userId)).toMatchObject({ valuation_count: 4, credit_balance: 0 })
+    expect(await fetchProfile(a.userId)).toMatchObject({ valuation_count: 1, credit_balance: 0 })
 
     const b = await signInWithAdminSession(page)
-    await setProfile(b.userId, { valuation_count: 3, credit_balance: 0 })
+    await setProfile(b.userId, { valuation_count: 0, credit_balance: 0 })
     await fillMidtimeValuation(page)
     await pane(page, 'val').getByRole('button', { name: 'Get honest valuation' }).click()
     await expect(paywallDialog(page)).toBeVisible()
-    expect(await fetchProfile(a.userId)).toMatchObject({ valuation_count: 4, credit_balance: 0 })
-    expect(await fetchProfile(b.userId)).toMatchObject({ valuation_count: 3, credit_balance: 0 })
+    expect(await fetchProfile(a.userId)).toMatchObject({ valuation_count: 1, credit_balance: 0 })
+    expect(await fetchProfile(b.userId)).toMatchObject({ valuation_count: 0, credit_balance: 0 })
   })
 })
 

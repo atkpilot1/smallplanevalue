@@ -1,3 +1,4 @@
+import { BROKER_MONTHLY_REPORT_LIMIT } from '~/utils/valuationPricing'
 import { FREE_VALUATIONS, freeRemaining } from '~/utils/credits'
 import { supabaseAdminInsert, supabaseAdminRpc } from './supabase'
 
@@ -7,6 +8,9 @@ export type CreditStatus = {
   free_remaining: number
   allowed?: boolean
   granted?: boolean
+  consultation?: boolean
+  broker?: boolean
+  paid?: boolean
 }
 
 function asCreditStatus(raw: unknown): CreditStatus {
@@ -19,6 +23,9 @@ function asCreditStatus(raw: unknown): CreditStatus {
     free_remaining: freeRemaining({ valuation_count, credit_balance }),
     allowed: v.allowed,
     granted: v.granted,
+    consultation: v.consultation,
+    broker: v.broker,
+    paid: v.paid,
   }
 }
 
@@ -50,16 +57,36 @@ export async function refundValuation(userId: string): Promise<CreditStatus> {
   )
 }
 
-/** Claim a slot atomically, run work, refund if the work throws. */
-export async function withValuationCredit<T>(userId: string, work: () => Promise<T>): Promise<T> {
-  await consumeValuation(userId)
+export async function consumeBrokerReport(userId: string) {
+  const raw = await supabaseAdminRpc<{ allowed?: boolean }>('consume_broker_report', {
+    p_user_id: userId,
+    p_limit: BROKER_MONTHLY_REPORT_LIMIT,
+  })
+  return raw?.allowed === true
+}
+
+export async function refundBrokerReport(userId: string) {
+  await supabaseAdminRpc('refund_broker_report', { p_user_id: userId })
+}
+
+/** Claim a slot atomically, run work, refund if the work throws. Owner access is not charged. */
+export async function withValuationCredit<T>(
+  userId: string,
+  work: () => Promise<T>,
+  options?: { unlimited?: boolean },
+): Promise<T> {
+  if (options?.unlimited) return await work()
+
+  const broker = userId && userId !== 'access-code' ? await consumeBrokerReport(userId) : false
+  if (!broker) await consumeValuation(userId)
   try {
     return await work()
   } catch (err) {
     try {
-      await refundValuation(userId)
+      if (broker) await refundBrokerReport(userId)
+      else await refundValuation(userId)
     } catch (refundErr) {
-      console.error('refund_valuation failed', userId, refundErr)
+      console.error('valuation refund failed', userId, refundErr)
     }
     throw err
   }
@@ -79,6 +106,65 @@ export async function grantCredits(
       p_event_id: eventId || null,
     }),
   )
+}
+
+export async function recordConsultationPurchase(
+  userId: string,
+  sessionId: string,
+  email?: string | null,
+  eventId?: string,
+): Promise<CreditStatus> {
+  return asCreditStatus(
+    await supabaseAdminRpc('record_consultation_purchase', {
+      p_user_id: userId,
+      p_session_id: sessionId,
+      p_email: email || null,
+      p_event_id: eventId || null,
+    }),
+  )
+}
+
+export async function foundingBrokerCount() {
+  const n = await supabaseAdminRpc<number>('founding_broker_count', {})
+  return typeof n === 'number' ? n : 0
+}
+
+export async function activateBrokerSubscription(opts: {
+  userId: string
+  customerId: string
+  subscriptionId: string
+  founding: boolean
+  periodStart: string | null
+  periodEnd: string | null
+  sessionId: string
+  eventId?: string
+}) {
+  return asCreditStatus(
+    await supabaseAdminRpc('activate_broker_subscription', {
+      p_user_id: opts.userId,
+      p_customer_id: opts.customerId || null,
+      p_subscription_id: opts.subscriptionId,
+      p_founding: opts.founding,
+      p_period_start: opts.periodStart,
+      p_period_end: opts.periodEnd,
+      p_session_id: opts.sessionId,
+      p_event_id: opts.eventId || null,
+    }),
+  )
+}
+
+export async function setBrokerSubscriptionStatus(
+  subscriptionId: string,
+  status: string,
+  periodStart: string | null,
+  periodEnd: string | null,
+) {
+  await supabaseAdminRpc('set_broker_subscription_status', {
+    p_subscription_id: subscriptionId,
+    p_status: status,
+    p_period_start: periodStart,
+    p_period_end: periodEnd,
+  })
 }
 
 export async function recordValuationUsage(

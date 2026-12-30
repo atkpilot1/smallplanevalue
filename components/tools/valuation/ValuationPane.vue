@@ -22,7 +22,7 @@
     <button class="submit-btn accent-btn" id="v-btn" :disabled="loading" @click="doValuation">
       <i class="ti ti-calculator"></i> Get honest valuation
     </button>
-    <Spinner id="v-spin" :on="loading" fly message="Searching live listings & recent sales..." :tip-html="partnerTip" />
+    <Spinner id="v-spin" :on="loading" fly message="Searching live listings & recent sales..." :partner="activePartner" />
     <div id="v-result" data-testid="valuation-result">
       <ValuationResult
         :v="result"
@@ -33,18 +33,25 @@
         :listing-ask="submittedAsk"
       />
     </div>
-    <p class="val-free-note" id="v-free-note">3 free valuations per account, then $24 each or $75 for five.</p>
+    <p class="val-free-note" id="v-free-note">{{ valuationNote }}</p>
   </div>
 </template>
 
 <script setup lang="ts">
 import type { ValuationResult } from '~/types/app'
-import { TRUSTED_PARTNERS, partnerTipHtml } from '~/data/partners'
+import { TRUSTED_PARTNERS, type TrustedPartner } from '~/data/partners'
 import { getOrCreateClientId, getValuationEmail } from '~/composables/useClientId'
 import { trackEvent } from '~/composables/useAnalytics'
+import { VALUATION_PRICE_NOTE } from '~/utils/valuationPricing'
 
 const { activeTab } = useToolsTab()
-const { openLogin, openPaywall, getAccessToken } = useAuth()
+const { openLogin, openPaywall, getAccessToken, accessRole } = useAuth()
+const valuationNote = computed(() => {
+  if (accessRole.value === 'owner') {
+    return 'Your owner access can run valuations without a charge.'
+  }
+  return VALUATION_PRICE_NOTE
+})
 const val = useValuationForm()
 const notes = val.notes
 const year = val.year
@@ -64,7 +71,7 @@ const submittedMake = ref('')
 const submittedModel = ref('')
 const submittedYear = ref('')
 const submittedAsk = ref(0)
-const partnerTip = ref('')
+const activePartner = ref<TrustedPartner | null>(null)
 let partnerTimer: ReturnType<typeof setInterval> | null = null
 let partnerIndex = 0
 
@@ -72,11 +79,11 @@ function startPartnerTipRotation() {
   stopPartnerTipRotation()
   if (!TRUSTED_PARTNERS.length) return
   partnerIndex = 0
-  partnerTip.value = partnerTipHtml(TRUSTED_PARTNERS[partnerIndex])
+  activePartner.value = TRUSTED_PARTNERS[partnerIndex]
   if (TRUSTED_PARTNERS.length < 2) return
   partnerTimer = setInterval(() => {
     partnerIndex = (partnerIndex + 1) % TRUSTED_PARTNERS.length
-    partnerTip.value = partnerTipHtml(TRUSTED_PARTNERS[partnerIndex])
+    activePartner.value = TRUSTED_PARTNERS[partnerIndex]
   }, 4000)
 }
 
@@ -95,7 +102,7 @@ async function doValuation() {
   }
 
   const accessToken = await getAccessToken()
-  if (!accessToken) {
+  if (!accessToken && !accessRole.value) {
     openLogin()
     return
   }

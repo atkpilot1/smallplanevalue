@@ -5,7 +5,7 @@
       <aside class="home-announce" aria-label="Market data announcement">
         <p>
           The market data is now published.
-          Read it in <a href="/market-intelligence">Market Intelligence</a>, starting with the <a href="/market-intelligence/2026-12-14-cirrus">December 14 Cirrus brief</a>.
+          Read it in <a href="/market-intelligence">Market Intelligence</a>, starting with the <a href="/market-intelligence/2026-12-27-cirrus-cessna-172">December 27 Cirrus and Cessna 172 brief</a>.
           <span class="home-announce-commit">This is the start, and we will only make it better.</span>
         </p>
         <p class="home-announce-echo">Real market data. Not hangar talk.</p>
@@ -22,9 +22,10 @@
         Real asking price ranges for piston singles, twins, LSA, and experimental aircraft — with transparent discount bands, not fabricated sale prices.
       </p>
       <p class="hero-compare">Unlike index tools or 20-page reports — built for the listing you're looking at right now.</p>
+      <p class="hero-compare">{{ HERO_PRICE_NOTE }}</p>
       <div class="hero-actions">
         <a href="#app" class="btn-primary">
-          <i class="ti ti-calculator"></i> Get a free valuation
+          <i class="ti ti-calculator"></i> Get a valuation
         </a>
         <a href="#how-it-works" class="btn-ghost">
           <i class="ti ti-info-circle"></i> How it works
@@ -40,8 +41,8 @@
           <div class="hero-stat-lbl">Powered estimates</div>
         </div>
         <div>
-          <div class="hero-stat-val">100%</div>
-          <div class="hero-stat-lbl">Free to use</div>
+          <div class="hero-stat-val">Free</div>
+          <div class="hero-stat-lbl">Market listings</div>
         </div>
         <div>
           <div class="hero-stat-val">0</div>
@@ -55,6 +56,7 @@
 
 <script setup lang="ts">
 import type { ShowcasePlane } from '~/utils/showcase'
+import { HERO_PRICE_NOTE } from '~/utils/valuationPricing'
 
 defineProps<{ planes: ShowcasePlane[] }>()
 </script>

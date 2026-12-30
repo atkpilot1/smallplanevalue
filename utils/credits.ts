@@ -1,5 +1,5 @@
-/** Lifetime free valuations. Passed into `consume_valuation` / `refund_valuation`. */
-export const FREE_VALUATIONS = 3
+/** Paid valuations only. Free lifetime valuations are ended. */
+export const FREE_VALUATIONS = 0
 
 export type CreditProfile = {
   valuation_count: number

@@ -174,6 +174,8 @@ export interface ParsedListing {
   cosmetics?: string | null
   avionics?: string[] | null
   notes?: string | null
+  annualMonth?: string | number | null
+  annualYear?: string | number | null
 }
 
 export interface ValuationRequest {
@@ -193,6 +195,8 @@ export interface ValuationRequest {
   damage: string
   outOfAnnual: boolean
   avionicsPackage: string
+  installYear: string
+  installQuality: string
   clientId: string
   email: string | null
   engineModel: string

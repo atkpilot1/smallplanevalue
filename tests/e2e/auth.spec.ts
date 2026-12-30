@@ -22,6 +22,27 @@ test('nav shows Sign In and not Manage Account', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Look up my plane' })).toBeVisible()
 })
 
+test('Sign In dialog shows Use an access code under Send code', async ({ page }) => {
+  await openLogin(page)
+  const dialog = loginDialog(page)
+  const send = dialog.getByRole('button', { name: 'Send code' })
+  const access = dialog.getByRole('button', { name: 'Use an access code.' })
+  await expect(send).toBeVisible()
+  await expect(access).toBeVisible()
+  const sendBox = await send.boundingBox()
+  const accessBox = await access.boundingBox()
+  expect(accessBox && sendBox && accessBox.y).toBeGreaterThan(sendBox.y)
+
+  await access.click()
+  await expect(dialog.getByLabel('Access code')).toBeVisible()
+  await dialog.getByRole('button', { name: 'Continue' }).click()
+  await expect(dialog.getByRole('alert')).toContainText(/enter the access code/i)
+  await dialog.getByRole('button', { name: 'Use email instead' }).click()
+  await expect(dialog.getByRole('button', { name: 'Send code' })).toBeVisible()
+  await expect(dialog.getByRole('button', { name: 'Use an access code.' })).toBeVisible()
+  await expect(dialog.getByLabel(/^email$/i)).toBeVisible()
+})
+
 test('Sign In opens a dialog that Close and Escape dismiss', async ({ page }) => {
   await openLogin(page)
   await loginDialog(page).getByRole('button', { name: 'Close' }).click()
@@ -56,10 +77,9 @@ test('OTP sign-in, account popup, sign out, and session persist across reload', 
   await expect(account).toBeVisible()
   await expect(account).toContainText(email)
   await expect(account.getByLabel('Valuations run')).toHaveText('0')
-  await expect(account.getByLabel('Free remaining')).toHaveText('3')
   await expect(account.getByLabel('Paid credits')).toHaveText('0')
-  await expect(account.getByRole('button', { name: '1 valuation — $24' })).toBeVisible()
-  await expect(account.getByRole('button', { name: '5 valuations — $75' })).toBeVisible()
+  await expect(account.getByRole('button', { name: '1 detailed valuation — $29.95' })).toBeVisible()
+  await expect(account.getByRole('button', { name: '5 detailed valuations — $119.95' })).toBeVisible()
 
   await account.getByRole('button', { name: 'Close' }).click()
   await expect(account).toBeHidden()

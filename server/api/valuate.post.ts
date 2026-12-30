@@ -8,7 +8,8 @@ import {
 } from '../utils/valuationAccess'
 import { engineAdjustment } from '../utils/valuationEngine'
 import { engineLifeRemaining, lookupEngineTbo } from '../data/engineTbo'
-import { requireAuthUser } from '../utils/supabase'
+import { readAccessGrant } from '../utils/accessGrant'
+import { optionalAuthUser, requireAuthUser } from '../utils/supabase'
 
 const bodySchema = z.object({
   make: z.string().min(1),
@@ -27,6 +28,8 @@ const bodySchema = z.object({
   damage: z.string().optional().default(''),
   outOfAnnual: z.boolean().optional().default(false),
   avionicsPackage: z.string().optional().default(''),
+  installYear: z.string().optional().default(''),
+  installQuality: z.string().optional().default(''),
   clientId: z.string().optional().default(''),
   email: z.string().optional().nullable(),
   engineModel: z.string().optional().default(''),
@@ -129,6 +132,31 @@ function isEquippedF33A(d: {
 
 type Io550ConversionKind = 'stc' | 'turbo_norm'
 
+function isCirrusSr22Family(make: string, model: string): boolean {
+  const m = (make + ' ' + model).toLowerCase()
+  if (/sf50|vision\s*jet/.test(m)) return false
+  if (/\bsr20\b/.test(m) && !/sr22/.test(m)) return false
+  return /sr22/.test(m)
+}
+
+function hasIo550Family(text: string): boolean {
+  return /(?:t)?io[\s-]?550/.test(text)
+}
+
+function hasAftermarketIo550Evidence(d: {
+  notes?: string
+  engineInfo?: string
+  engineConversion?: string
+}): boolean {
+  const conv = (d.engineConversion || '').trim().toLowerCase()
+  const blob = [d.engineConversion, d.notes, d.engineInfo].join(' ').toLowerCase()
+  if (/conversion|\bstc\b|\bram\b|deshannon|d'?shannon|black\s*gold|skyway|field\s*oh/.test(blob)) {
+    return true
+  }
+  // A filled conversion field counts, unless it only names the factory Cirrus turbo system.
+  return !!conv && !/turbo\s*norm|tornado\s*alley|turbonormal/.test(conv)
+}
+
 function detectIo550Conversion(d: {
   year?: string
   make: string
@@ -139,7 +167,7 @@ function detectIo550Conversion(d: {
   engineConversion?: string
 }): Io550ConversionKind | null {
   const blob = [d.engineConversion, d.notes, d.engineInfo, d.engineModel].join(' ').toLowerCase()
-  if (!/io[\s-]?550|o[\s-]?550/.test(blob)) return null
+  if (!hasIo550Family(blob) && !/o[\s-]?550/.test(blob)) return null
 
   const turbo = /turbo\s*norm|tornado\s*alley|turbonormal/i.test(blob)
   const stcSignals =
@@ -152,8 +180,12 @@ function detectIo550Conversion(d: {
     /io[\s-]?550/.test((d.engineModel || '').toLowerCase()) && !stcSignals && !turbo && bonanza && year >= 1996
 
   if (factoryIo550) return null
+
+  // Factory SR22 IO-550-N, SR22T TSIO-550-K, and SR22TN Tornado Alley are standard equipment.
+  if (isCirrusSr22Family(d.make, d.model) && !hasAftermarketIo550Evidence(d)) return null
+
   if (turbo) return 'turbo_norm'
-  if (stcSignals || /io[\s-]?550/.test(blob)) return 'stc'
+  if (stcSignals) return 'stc'
   return null
 }
 
@@ -208,7 +240,11 @@ function cirrusGuide(yearStr: string, model: string, genOverride?: string): stri
   g += '  (SF50 Vision Jet: G1 = 2016-2018 | G2/G2+ = 2019-2022 | G2+ current = 2023+)\n\n'
 
   g += 'Standard avionics by generation (already included — do NOT add as an extra unless upgraded beyond stock):\n'
-  g += '  G1-G2: Avidyne Entegra. G3: Avidyne or early Cirrus Perspective (Garmin). G5: Cirrus Perspective (Garmin). G6+: Cirrus Perspective+ (Garmin, faster, larger displays, FIKI common). SF50: Cirrus Perspective Touch / Perspective Touch+.\n\n'
+  g += '  2003-2006: Avidyne Entegra. 2007 G3: Avidyne Entegra. 2008 G3: Avidyne Entegra or Garmin Perspective. 2009 G3: transition to standard Garmin Perspective. 2010-2016: Garmin Perspective.\n'
+  g += '  Perspective was a $48,000 factory upgrade on the SR22 starting May 2008, and standard by July 2009. Confirm the panel on a 2008 or 2009 airplane.\n'
+  g += '  G3 comparables must be split into Avidyne and Perspective groups — do not mix those panels as if they were the same package.\n'
+  g += '  A 2007 factory package is Avidyne Entegra, dual Garmin GNS 430W, and S-TEC 55X. That is the baseline, not above-average avionics. An ADS-B mandate upgrade (for example GTX 345 In/Out) is one compliance item, not a glass retrofit.\n'
+  g += '  G6+: Perspective+ (faster, larger displays, FIKI common). SF50: Perspective Touch / Perspective Touch+.\n\n'
 
   g += 'Approx 2025-2026 RETAIL ASKING bands (anchor with live comps; FIKI, low time, AC, and Perspective+ push to the top):\n'
   g += '  SR20:  G1-G2 $150-220k | G3 $200-300k | G5 $300-400k | G6 $380-520k | G7 $560k+.\n'
@@ -325,9 +361,10 @@ export default defineEventHandler(async (event) => {
   const avs = d.avionics
   const clientId = (d.clientId || '').trim()
 
-  const user = await requireAuthUser(event)
+  const accessRole = readAccessGrant(event)
+  const user = accessRole ? await optionalAuthUser(event) : await requireAuthUser(event)
 
-  return await withValuationCredit(user.id, async () => {
+  return await withValuationCredit(user?.id || 'access-code', async () => {
   let prompt =
     'You are an expert aircraft appraiser with current 2025-2026 market knowledge. Provide ACCURATE asking prices — not lowballed.\n\n'
   prompt +=
@@ -377,27 +414,63 @@ export default defineEventHandler(async (event) => {
   // Two avionics paths:
   //  - If the user itemized avionics (checkboxes), use the per-item engine.
   //  - Otherwise, if they picked a simplified panel package, use that.
+  const avContext = {
+    make: d.make,
+    model: d.model,
+    year: d.year,
+    avionicsPackage: d.avionicsPackage,
+    installYear: d.installYear,
+    installQuality: d.installQuality,
+  }
   if (avs.length > 0) {
-    const av = computeAvionicsAdjustment(avs)
+    const av = computeAvionicsAdjustment(avs, avContext)
+    const factoryPkg = avionicsPackageValue(d.avionicsPackage)
+    if (factoryPkg?.factoryBaseline) {
+      prompt +=
+        'AVIONICS: the user selected "' + d.avionicsPackage + '". ' + factoryPkg.note + ' ' +
+        'Treat factory-equipped avionics as the baseline already reflected in comparable aircraft of this make, model, and generation. ' +
+        'Do NOT apply an above-average, modern-glass, or premium avionics adjustment for factory equipment. ' +
+        'ADS-B In/Out required by the mandate is one compliance upgrade, not a panel retrofit and not two upgrades. ' +
+        'Price factory avionics at the factory baseline. Itemized extras below are depreciated resale adds, not installed cost.\n\n'
+    }
     if (av.lineItems.length || av.adsbPenalty) {
       prompt +=
         av.summary +
         'Apply the avionics adjustment ABOVE to the base airframe value you derive from comps. ' +
         'Do NOT independently re-estimate the dollar value of avionics — these figures are authoritative. ' +
-        'Cap total POSITIVE avionics value at 40% of the base airframe value; the ADS-B penalty (if any) always applies in full.\n\n'
+        'These figures are depreciated resale value, not the original installed cost. ' +
+        'Cap total POSITIVE avionics value at 40% of the base airframe value for this ' +
+        (d.year || '') + ' ' + d.make + ' ' + d.model +
+        '; the same panel upgrade is worth less on a low-value airframe than on a high-value one. ' +
+        'The ADS-B penalty (if any) always applies in full.\n\n'
     }
   } else if (d.avionicsPackage && avionicsPackageValue(d.avionicsPackage)) {
-    // Simplified "panel package" path. The package dollar value is added
-    // deterministically AFTER the estimate (see applyAvionicsPackage), so the
-    // model must price a neutral basic-IFR panel and NOT value avionics itself.
-    prompt +=
-      'AVIONICS: price this aircraft assuming a basic IFR panel (a WAAS GPS + ADS-B Out). The actual panel upgrade value is added automatically AFTER your estimate, so DO NOT add or subtract avionics value yourself and do NOT mention the avionics/panel in keyFinding or analysis.\n\n'
+    const pkg = avionicsPackageValue(d.avionicsPackage)!
+    if (pkg.factoryBaseline) {
+      // Factory glass / factory panel plus the ADS-B mandate upgrade. Comps
+      // already include factory equipment, so do not reprice as a basic-IFR
+      // retrofit and do not apply an above-average avionics premium.
+      prompt +=
+        'AVIONICS: the user selected "' + d.avionicsPackage + '". ' + pkg.note + ' ' +
+        'Treat factory-equipped avionics as the baseline already reflected in comparable aircraft of this make, model, and generation. ' +
+        'Do NOT apply an above-average, modern-glass, or premium avionics adjustment. ' +
+        'ADS-B In/Out required by the mandate is one compliance upgrade, not a panel retrofit and not two upgrades. ' +
+        'There is no separate minor-upgrade dollar amount for this package, so do not add a package premium. ' +
+        'Price the aircraft at the factory-avionics baseline. Do NOT mention an avionics premium in keyFinding or analysis.\n\n'
+    } else {
+      // Simplified "panel package" path. The package dollar value is added
+      // deterministically AFTER the estimate (see applyAvionicsPackage), so the
+      // model must price a neutral basic-IFR panel and NOT value avionics itself.
+      prompt +=
+        'AVIONICS: price this aircraft assuming a basic IFR panel (a WAAS GPS + ADS-B Out). The actual panel upgrade value is a depreciated resale add, not installed cost, and is added automatically AFTER your estimate. Cap that add at 40% of this aircraft\'s base value. DO NOT add or subtract avionics value yourself and do NOT mention the avionics/panel in keyFinding or analysis.\n\n'
+    }
   }
 
   prompt +=
     'Aircraft: ' + (d.year || '?') + ' ' + d.make + ' ' + d.model + '\nTTAF: ' + (d.ttaf || '?') + ' hrs\n' + d.engineInfo + '\n'
   prompt +=
-    'Annual: ' + (d.annualInfo || 'Unknown') + '. Condition: ' + d.cond + ', Paint/Interior: ' + d.cosm + '\nAvionics: ' + (avs.length ? avs.join(', ') : 'Standard/basic') + '\n'
+    'Annual: ' + (d.annualInfo || 'Unknown') + '. Condition: ' + d.cond + ', Paint/Interior: ' + d.cosm + '\nAvionics: ' + (avs.length ? avs.join(', ') : (d.avionicsPackage || 'Standard/basic')) + '\n' +
+    'Avionics install year: ' + (d.installYear || 'Unknown') + '. Install quality: ' + (d.installQuality || 'Unknown') + '\n'
   prompt +=
     'Logbooks: ' + (d.logbooks || 'Unknown') + '. Damage history: ' + (d.damage || 'Unknown') + '\nNotes: ' + (d.notes || 'none') + '\n'
   prompt +=
@@ -412,12 +485,20 @@ export default defineEventHandler(async (event) => {
     'CRITICAL PRICING RULES: 1) In your JSON, sellerAsk is typical MARKET list price from comps; fairMarketValue is 8–15% below that sellerAsk (buyers rarely pay full ask). This spread is internal to your three numbers — it is NOT relative to any LISTING ASK line above. 2) BASELINE ENGINE: assume MID-TIME engines (50% of TBO consumed) in your base numbers — a deterministic dollar adjustment is applied after your response from actual SMOH. Do NOT double-count engine time in your JSON. 3) A 1970s airplane is worth less than the same model from the 1990s, but major STCs (turbonormalized IO-550, TKS, A/C) stack additively on Bonanzas. 4) A 1976 A36 Bonanza with 4000+ hours and older avionics has fair value $240–290k even with IO-550 conversion; a glass-panel, low-time, turbonormalized F33A is a different tier ($320–420k). 5) Only modern glass cockpit A36s (G500/G1000, 1990s+, low time) reach $350k+ without turbo norm. Keep spread between your sellerAsk and buyerTarget within 10–15%.\n\n'
   // --- Internal database comparables (always injected) ----------------------
   // Fuzzy-match the make/model against our scraped Trade-A-Plane catalog and
-  // inject the full detail of each price-bearing match. Year is intentionally
-  // NOT used to filter — nearby years of the same make/model are useful comps.
-  const dbComps = findComparables({ make: d.make, model: d.model, limit: 6 })
+  // inject the full detail of each price-bearing match. Non-Cirrus years are
+  // not filtered. Cirrus G3 comps split Avidyne Entegra from Perspective.
+  const dbComps = findComparables({
+    make: d.make,
+    model: d.model,
+    limit: 6,
+    year: d.year,
+    avionics: d.avionics,
+    notes: d.notes,
+    avionicsPackage: d.avionicsPackage,
+  })
   if (dbComps.length) {
     prompt +=
-      'INTERNAL DATABASE COMPARABLES — real Trade-A-Plane listings (asking prices) from our own catalog, matched by make/model (years deliberately NOT filtered, so nearby years are included — adjust for year/spec differences yourself). Treat these as primary evidence alongside your web search:\n\n' +
+      'INTERNAL DATABASE COMPARABLES — real Trade-A-Plane listings (asking prices) from our own catalog, matched by make/model. For Cirrus, Avidyne Entegra and Garmin Perspective airplanes are kept apart when the factory panel can be read, and year is kept reasonably close when the catalog has enough listings. For other makes, years are deliberately NOT filtered, so nearby years are included — adjust for year/spec differences yourself. Treat these as primary evidence alongside your web search:\n\n' +
       formatComparables(dbComps) +
       '\n\nThese are ASKING prices, not sold prices. Use them together with live web data; reconcile differences in year, hours, avionics and condition when pricing.\n\n'
   } else {
@@ -454,7 +535,8 @@ export default defineEventHandler(async (event) => {
           description:
             'Search the internal Trade-A-Plane aircraft database for comparable listings by make/model. ' +
             'Returns real listings WITH asking prices and full detail (year, total time, avionics, condition notes). ' +
-            'Year is NOT used to filter, so nearby years of the same make/model are included. ' +
+            'For Cirrus, Avidyne Entegra and Garmin Perspective listings are split when the subject panel is known, and year is kept reasonably close when enough listings exist. ' +
+            'For other makes, year is NOT used to filter, so nearby years of the same make/model are included. ' +
             'Use this to get more or alternately-spelled comparables beyond the ones pre-loaded into the prompt.',
           inputSchema: z.object({
             make: z.string().describe('Aircraft manufacturer, e.g. "PIPER", "CESSNA", "BEECHCRAFT".'),
@@ -470,7 +552,15 @@ export default defineEventHandler(async (event) => {
               .describe('Maximum number of comparables to return (default 6).'),
           }),
           execute: async ({ make, model, limit }) => {
-            const comps = findComparables({ make, model, limit: limit ?? 6 })
+            const comps = findComparables({
+              make,
+              model,
+              limit: limit ?? 6,
+              year: d.year,
+              avionics: d.avionics,
+              notes: d.notes,
+              avionicsPackage: d.avionicsPackage,
+            })
             return {
               count: comps.length,
               comparables: formatComparables(comps),
@@ -530,7 +620,28 @@ export default defineEventHandler(async (event) => {
   // guaranteed and not subject to per-call web-search noise:
   //  1) avionics panel package (added as flat dollars over a basic-IFR baseline)
   //  2) logbook + damage records factors
-  let out = applyAvionicsPackage(result.data, avs.length > 0 ? '' : d.avionicsPackage)
+  const itemizedAv = avs.length > 0
+    ? computeAvionicsAdjustment(avs, {
+        make: d.make,
+        model: d.model,
+        year: d.year,
+        avionicsPackage: d.avionicsPackage,
+        installYear: d.installYear,
+        installQuality: d.installQuality,
+      })
+    : null
+  // Keep a factory-package baseline when the checked boxes are only factory
+  // equipment. Itemized retrofit dollars still skip the package add.
+  const factoryOnlyItemized =
+    Boolean(itemizedAv) &&
+    isFactoryAvionicsPackage(d.avionicsPackage) &&
+    itemizedAv!.appliedValue === 0
+  let out = applyAvionicsPackage(
+    result.data,
+    avs.length > 0 && !factoryOnlyItemized ? '' : d.avionicsPackage,
+    d.installYear,
+    d.installQuality,
+  )
   out = applyRecordsAdjustment(out, d.logbooks, d.damage)
   out = applyOutOfAnnualAdjustment(out, d.outOfAnnual)
   out = applyEngineTimeAdjustment(out, {
@@ -573,12 +684,12 @@ export default defineEventHandler(async (event) => {
         model: d.model,
         year: d.year || null,
       },
-      user.id,
+      user?.id,
     )
   }
 
   return out
-  })
+  }, { unlimited: Boolean(accessRole) })
 })
 
 // Flat deduction applied when the aircraft is out of annual (airworthiness
@@ -603,10 +714,26 @@ function applyOutOfAnnualAdjustment(
 function applyAvionicsPackage(
   v: z.infer<typeof valSchema>,
   pkgName: string,
+  installYear = '',
+  installQuality = '',
 ): z.infer<typeof valSchema> {
   const pkg = avionicsPackageValue(pkgName)
-  if (!pkg || pkg.value === 0) return v
-  const add = pkg.value
+  if (!pkg) return v
+  // Factory packages stay on the factory baseline. There is no minor-upgrade
+  // dollar amount in the package table, so ADS-B mandate compliance adds $0
+  // and the result must not keep an AI above-average / +% avionics premium.
+  if (pkg.factoryBaseline) {
+    return {
+      ...v,
+      avImpact: '0%',
+      avVerdict: pkgName,
+    }
+  }
+  if (pkg.value === 0) return v
+  // Package presets are resale adds. Cap them at 40% of this airframe so a
+  // $60,000 suite cannot add the same dollars to a Cessna 150 and a Bonanza.
+  const aged = adjustedPackageValue(pkg.value, installYear, installQuality)
+  const add = capPositiveAvionicsValue(aged, v.fairMarketValue).capped
   const round = (n: number) => Math.round(n / 1000) * 1000
   const adjusted = {
     ...v,
@@ -643,12 +770,30 @@ function damageFactor(damage: string): number {
 // Simplified avionics "panel package" presets. Each maps to an approximate
 // added value (in dollars) over a basic IFR panel. These are deliberately
 // conservative resale-VALUE figures (not install cost) and easy to tune.
-function avionicsPackageValue(pkg: string): { value: number; note: string } | null {
+function avionicsPackageValue(pkg: string): { value: number; note: string; factoryBaseline?: boolean } | null {
   switch (pkg) {
     case 'Steam / round-gauge (basic)':
       return { value: 0, note: 'Legacy steam gauges — no avionics premium; may need ADS-B and upgrades.' }
     case 'Basic IFR (GPS + ADS-B)':
       return { value: 8000, note: 'A WAAS GPS navigator plus ADS-B Out — the practical baseline buyers expect.' }
+    case 'Avidyne Entegra':
+      return {
+        value: 0,
+        factoryBaseline: true,
+        note: 'Avidyne Entegra is the factory glass for 2003-2006 Cirrus, 2007 G3, and 2008 G3 airplanes that still have Entegra. Factory equipment is the baseline, not a retrofit premium.',
+      }
+    case 'Factory avionics plus ADS-B':
+      return {
+        value: 0,
+        factoryBaseline: true,
+        note: 'Factory-equipped avionics plus the ADS-B In/Out upgrade required by the mandate. On a 2007 Cirrus that factory package is Avidyne Entegra, dual Garmin GNS 430W, and S-TEC 55X. Factory equipment is the baseline. The ADS-B upgrade is one compliance item, not a glass-panel retrofit and not two upgrades.',
+      }
+    case 'Factory Cirrus Perspective plus ADS-B':
+      return {
+        value: 0,
+        factoryBaseline: true,
+        note: 'Factory Cirrus Perspective by Garmin plus the ADS-B In/Out upgrade required by the mandate. Perspective was a $48,000 factory upgrade starting May 2008 and standard by July 2009; 2010-2016 factory panels are Perspective. Factory Perspective is the baseline, not a retrofit premium. The ADS-B upgrade is one compliance item.',
+      }
     case 'Single glass upgrade (Aspen / G5 / GI 275)':
       return { value: 16000, note: 'One glass PFD (Aspen Evolution, Garmin G5 or GI 275) replacing the primary instruments.' }
     case 'Modern Garmin suite (GTN + glass + GFC autopilot)':

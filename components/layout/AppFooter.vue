@@ -13,6 +13,9 @@
           href="/market-intelligence"
           :aria-current="onMarket ? 'page' : undefined"
         >Market Intelligence</a>
+        <a href="/#pricing">Pricing</a>
+        <a href="/consultation">Consultation</a>
+        <a href="/brokers">Brokers</a>
         <a
           href="/before-you-buy"
           :aria-current="onReview ? 'page' : undefined"

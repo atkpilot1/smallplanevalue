@@ -13,8 +13,10 @@ type StoredSession = {
   payment_status: string
   status: string
   mode: string
-  metadata: { user_id: string; credits: string }
+  metadata: { user_id: string; credits: string; sku?: string; founding?: string }
   client_reference_id: string
+  subscription?: string
+  customer?: string
 }
 
 const sessions = new Map<string, StoredSession>()
@@ -40,6 +42,9 @@ export function checkoutCompletedPayload(opts: {
   userId: string
   credits: number
   paymentStatus?: string
+  sku?: string
+  subscription?: string
+  mode?: string
 }) {
   return JSON.stringify({
     id: opts.eventId,
@@ -50,10 +55,16 @@ export function checkoutCompletedPayload(opts: {
         id: opts.sessionId,
         object: 'checkout.session',
         payment_status: opts.paymentStatus ?? 'paid',
+        status: 'complete',
+        mode: opts.mode ?? 'payment',
         client_reference_id: opts.userId,
+        subscription: opts.subscription,
+        customer: opts.subscription ? `cus_${opts.userId.slice(0, 8)}` : undefined,
         metadata: {
           user_id: opts.userId,
           credits: String(opts.credits),
+          sku: opts.sku || (opts.credits === 5 ? 'pack' : 'single'),
+          founding: opts.sku === 'broker' ? '1' : '0',
         },
       },
     },
@@ -72,6 +83,9 @@ export async function mockStripe(backendMocks: BackendMocks) {
       const params = new URLSearchParams(request.postData() || '')
       const userId = params.get('metadata[user_id]') || params.get('client_reference_id') || ''
       const credits = params.get('metadata[credits]') || '1'
+      const sku = params.get('metadata[sku]') || ''
+      const founding = params.get('metadata[founding]') || '0'
+      const mode = params.get('mode') || 'payment'
       const id = `cs_test_${crypto.randomUUID()}`
       const session: StoredSession = {
         id,
@@ -79,9 +93,11 @@ export async function mockStripe(backendMocks: BackendMocks) {
         url: `https://checkout.stripe.com/c/pay/${id}`,
         payment_status: 'unpaid',
         status: 'open',
-        mode: 'payment',
-        metadata: { user_id: userId, credits },
+        mode,
+        metadata: { user_id: userId, credits, sku, founding },
         client_reference_id: userId,
+        subscription: mode === 'subscription' ? `sub_test_${id}` : undefined,
+        customer: mode === 'subscription' ? `cus_test_${userId.slice(0, 8)}` : undefined,
       }
       sessions.set(id, session)
       await route.fulfill({ status: 200, contentType: 'application/json', json: session })
@@ -108,6 +124,26 @@ export async function mockStripe(backendMocks: BackendMocks) {
           ...stored,
           payment_status: paid ? 'paid' : 'unpaid',
           status: paid ? 'complete' : 'open',
+        },
+      })
+      return
+    }
+
+    const subMatch = path.match(/^\/v1\/subscriptions\/([^/]+)$/)
+    if (method === 'GET' && subMatch) {
+      const id = decodeURIComponent(subMatch[1])
+      const now = Math.floor(Date.now() / 1000)
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        json: {
+          id,
+          object: 'subscription',
+          status: 'active',
+          customer: 'cus_test_e2e',
+          current_period_start: now,
+          current_period_end: now + 30 * 24 * 3600,
+          items: { data: [{ current_period_start: now, current_period_end: now + 30 * 24 * 3600 }] },
         },
       })
       return

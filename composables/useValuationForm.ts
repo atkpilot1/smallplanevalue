@@ -1,5 +1,6 @@
 import { AV_PARSE_MAP, collectAvionics } from '~/data/avionicsCatalog'
 import type { EngineLifeState, EngineTboSpec, LookupRecord, ParsedListing, ValuationRequest } from '~/types/app'
+import { normalizeAnnualMonth, normalizeAnnualYear } from '~/utils/listingAnnual'
 import { isTwinFromLookup } from '~/utils/lookupPrefill'
 import { STATE } from '~/utils/stateKeys'
 import {
@@ -79,6 +80,7 @@ export function useValuationForm() {
     paste, make, model, year, annualMonth, annualYear, outOfAnnual, engineDisplay,
     asking, ttaf, engines, cirrusGen, cirrusTouched, tbo, engConv, smoh, prop1,
     smohL, smohR, propL, propR, cond, cosm, logbooks, damage, avionicsPackage,
+    installYear, installQuality,
     notes, avChecked, avQty, avSize, tboUserOverride, extraTbo, engineTboAuto,
   } = toRefs(toReactive(form))
 
@@ -250,6 +252,10 @@ export function useValuationForm() {
     if (d.condition) cond.value = d.condition
     if (d.cosmetics) cosm.value = d.cosmetics
     if (d.notes) notes.value = (d.notes || '').substring(0, 200)
+    const parsedAnnualMonth = normalizeAnnualMonth(d.annualMonth)
+    const parsedAnnualYear = normalizeAnnualYear(d.annualYear)
+    if (parsedAnnualMonth) annualMonth.value = parsedAnnualMonth
+    if (parsedAnnualYear) annualYear.value = parsedAnnualYear
     if (d.avionics && Array.isArray(d.avionics)) {
       const next = { ...avChecked.value }
       d.avionics.forEach((av) => {
@@ -344,6 +350,8 @@ export function useValuationForm() {
       damage: damage.value,
       outOfAnnual: out,
       avionicsPackage: avionicsPackage.value,
+      installYear: String(installYear.value ?? ''),
+      installQuality: installQuality.value || 'Unknown',
       clientId: opts.clientId,
       email: opts.email,
       engineModel,
@@ -362,6 +370,7 @@ export function useValuationForm() {
     paste, make, model, year, annualMonth, annualYear, outOfAnnual, engineDisplay,
     asking, ttaf, engines, cirrusGen, cirrusTouched, tbo, engConv, smoh, prop1,
     smohL, smohR, propL, propR, cond, cosm, logbooks, damage, avionicsPackage,
+    installYear, installQuality,
     notes, avChecked, avQty, avSize, tboNote, lastEngineLife, tboUserOverride, hasResult,
     annualYears, isTwin, isCirrus, tboOptions,
     toggleCirrusGen, refreshEngineLife, refreshEngineLifeBars, onTboOverride,

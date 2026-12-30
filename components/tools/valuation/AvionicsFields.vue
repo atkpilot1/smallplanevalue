@@ -5,10 +5,38 @@
       <option value="">Select a panel type…</option>
       <option value="Steam / round-gauge (basic)">Steam / round-gauge (basic)</option>
       <option value="Basic IFR (GPS + ADS-B)">Basic IFR — WAAS GPS + ADS-B</option>
+      <option value="Avidyne Entegra">Avidyne Entegra — 2003–2007 factory; 2008 if still Entegra</option>
+      <option value="Factory avionics plus ADS-B">Factory avionics plus ADS-B — 2007 Entegra, dual GNS 430W, S-TEC 55X</option>
+      <option value="Factory Cirrus Perspective plus ADS-B">Factory Cirrus Perspective plus ADS-B — 2008 option, 2009–2016 standard</option>
       <option value="Single glass upgrade (Aspen / G5 / GI 275)">Single glass upgrade — Aspen / G5 / GI 275</option>
       <option value="Modern Garmin suite (GTN + glass + GFC autopilot)">Modern Garmin suite — GTN + glass + GFC autopilot</option>
       <option value="Full glass + autopilot (latest Garmin suite)">Full glass + autopilot — latest Garmin suite</option>
     </select>
+  </div>
+
+  <div class="form-grid-2">
+    <div class="form-group">
+      <label for="v-install-year">INSTALL YEAR</label>
+      <input
+        type="number"
+        id="v-install-year"
+        placeholder="Year avionics were installed"
+        min="1930"
+        :max="installYearMax"
+        :value="installYear"
+        @input="installYear = strInput($event)"
+      />
+    </div>
+    <div class="form-group">
+      <label for="v-install-quality">INSTALL QUALITY</label>
+      <select id="v-install-quality" v-model="installQuality">
+        <option>Unknown</option>
+        <option>Excellent — documented shop install</option>
+        <option>Good — typical professional install</option>
+        <option>Fair — mixed or incomplete paperwork</option>
+        <option>Poor — questionable install</option>
+      </select>
+    </div>
   </div>
 
   <div class="equip-prominent">
@@ -30,4 +58,11 @@
 const val = useValuationForm()
 const avionicsPackage = val.avionicsPackage
 const avChecked = val.avChecked
+const installYear = val.installYear
+const installQuality = val.installQuality
+const installYearMax = new Date().getFullYear()
+
+function strInput(e: Event) {
+  return (e.target as HTMLInputElement).value
+}
 </script>

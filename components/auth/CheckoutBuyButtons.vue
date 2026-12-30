@@ -6,7 +6,7 @@
       :disabled="checkoutBusy"
       @click="startCheckout('single')"
     >
-      1 valuation — $24
+      {{ SINGLE_CHECKOUT_LABEL }}
     </button>
     <button
       class="n-lookup-btn auth-submit"
@@ -14,11 +14,13 @@
       :disabled="checkoutBusy"
       @click="startCheckout('pack')"
     >
-      5 valuations — $75
+      {{ PACK_CHECKOUT_LABEL }}
     </button>
   </div>
 </template>
 
 <script setup lang="ts">
+import { PACK_CHECKOUT_LABEL, SINGLE_CHECKOUT_LABEL } from '~/utils/valuationPricing'
+
 const { checkoutBusy, startCheckout } = useAuth()
 </script>

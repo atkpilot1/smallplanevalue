@@ -12,13 +12,20 @@
  *  - The raw `price` field in the source JSON is unreliable (frequently doubled,
  *    e.g. 195000195000), so the asking price is parsed from `priceText` first
  *    and only falls back to a sanitized `price`.
- *  - Year is NOT used to filter — nearby years of the same make/model are
- *    valuable comps. Year is only carried through as data on each comp.
+ *  - Year is NOT used to filter non-Cirrus comps — nearby years of the same
+ *    make/model are valuable comps. Cirrus G3 comps also split Avidyne Entegra
+ *    from Garmin Perspective and keep year reasonably close when the catalog
+ *    has enough listings.
  * --------------------------------------------------------------------------
  */
 import Fuse from 'fuse.js'
 import type { ForSaleCount } from '../../types/app'
 import rawDb from './aircraft-db.json'
+import {
+  isCirrusAircraft,
+  selectCirrusComparables,
+  type CirrusComparableSubject,
+} from './cirrusComparables'
 
 /** A normalized, price-bearing comparable listing ready for the LLM. */
 export interface Comparable {
@@ -49,10 +56,36 @@ interface RawSection {
   content?: string
 }
 
+interface RawLocation {
+  raw?: string | null
+  city?: string | null
+  region?: string | null
+  country?: string | null
+  basedAt?: string | null
+}
+
+interface RawNarrative {
+  summary?: string | null
+  detailed?: string | null
+  avionics?: string | null
+  airframe?: string | null
+  engines?: string | null
+  interiorExterior?: string | null
+  remarks?: string | null
+  modifications?: string | null
+  additionalEquipment?: string | null
+}
+
+interface RawSourceSync {
+  lastCatalogSyncCompletedAt?: string | null
+}
+
 interface RawListing {
   listingId?: string
   category?: string | null
   modelGroup?: string | null
+  make?: string | null
+  model?: string | null
   makeModel?: string | null
   title?: string | null
   year?: number | null
@@ -61,16 +94,64 @@ interface RawListing {
   registration?: string | null
   serialNumber?: string | null
   totalTime?: string | null
+  totalTimeText?: string | null
   saleStatus?: string | null
-  location?: string | null
+  location?: string | RawLocation | null
   seller?: string | null
   description?: string | null
   sections?: Record<string, RawSection> | null
+  narrative?: RawNarrative | null
   url?: string | null
 }
 
 interface RawDbMeta {
   lastCatalogSyncCompletedAt?: string | null
+  sync?: Record<string, RawSourceSync | null> | null
+}
+
+function listingMakeModel(raw: RawListing): string | null {
+  const existing = (raw.makeModel || '').trim()
+  if (existing) return existing
+  const joined = [raw.make, raw.model].filter(Boolean).join(' ').trim()
+  return joined || null
+}
+
+function listingTotalTime(raw: RawListing): string | null {
+  const existing = (raw.totalTime || '').trim()
+  if (existing) return existing
+  const text = (raw.totalTimeText || '').trim()
+  return text || null
+}
+
+function listingLocation(raw: RawListing): string | null {
+  const loc = raw.location
+  if (!loc) return null
+  if (typeof loc === 'string') return loc.trim() || null
+  const rawText = (loc.raw || '').trim()
+  if (rawText) return rawText
+  const joined = [loc.city, loc.region, loc.country].filter(Boolean).join(', ').trim()
+  return joined || (loc.basedAt || '').trim() || null
+}
+
+function listingSections(raw: RawListing): Record<string, RawSection> | null {
+  if (raw.sections && Object.keys(raw.sections).length) return raw.sections
+  const narrative = raw.narrative
+  if (!narrative) return null
+  const out: Record<string, RawSection> = {}
+  for (const [key, content] of Object.entries(narrative)) {
+    const text = (content || '').trim()
+    if (text) out[key] = { heading: key, content: text }
+  }
+  return Object.keys(out).length ? out : null
+}
+
+function catalogSyncCompletedAt(meta?: RawDbMeta): string | null {
+  if (meta?.lastCatalogSyncCompletedAt) return meta.lastCatalogSyncCompletedAt
+  const stamps = Object.values(meta?.sync || {})
+    .map((source) => source?.lastCatalogSyncCompletedAt)
+    .filter((stamp): stamp is string => Boolean(stamp))
+    .sort()
+  return stamps.at(-1) ?? null
 }
 
 interface RawDb {
@@ -144,9 +225,10 @@ function buildComparables(): Comparable[] {
     const askingPrice = parseAskingPrice(raw)
     if (askingPrice == null) continue // drop price-less listings
 
-    const details = flattenSections(raw.sections)
+    const makeModel = listingMakeModel(raw)
+    const details = flattenSections(listingSections(raw))
     const searchText = [
-      raw.makeModel,
+      makeModel,
       raw.modelGroup,
       raw.title,
       raw.category,
@@ -159,15 +241,15 @@ function buildComparables(): Comparable[] {
       listingId: raw.listingId || id,
       category: raw.category ?? null,
       modelGroup: raw.modelGroup ?? null,
-      makeModel: raw.makeModel ?? null,
+      makeModel,
       title: raw.title ?? null,
       year: typeof raw.year === 'number' ? raw.year : null,
       askingPrice,
       registration: raw.registration ?? null,
       serialNumber: raw.serialNumber ?? null,
-      totalTime: raw.totalTime ?? null,
+      totalTime: listingTotalTime(raw),
       saleStatus: raw.saleStatus ?? null,
-      location: raw.location ?? null,
+      location: listingLocation(raw),
       seller: raw.seller ?? null,
       description: raw.description ?? null,
       details,
@@ -210,19 +292,34 @@ export interface FindComparablesOptions {
   model: string
   /** Max comps to return (default 6). Kept small to avoid context bloat. */
   limit?: number
+  year?: string | number | null
+  avionics?: string[] | null
+  notes?: string | null
+  avionicsPackage?: string | null
 }
 
 /**
  * Fuzzy-search the internal database for comps matching a make/model.
- * Year is intentionally NOT used to filter — nearby years are useful comps.
- * Only price-bearing listings are ever returned.
+ * Non-Cirrus year is intentionally NOT used to filter — nearby years are
+ * useful comps. Cirrus subjects are split by factory panel when that panel
+ * can be read or inferred. Only price-bearing listings are ever returned.
  */
-export function findComparables({ make, model, limit = 6 }: FindComparablesOptions): Comparable[] {
+export function findComparables({
+  make,
+  model,
+  limit = 6,
+  year,
+  avionics,
+  notes,
+  avionicsPackage,
+}: FindComparablesOptions): Comparable[] {
   const query = [make, model].filter(Boolean).join(' ').trim()
   if (!query) return []
 
-  // Fuse extended search: AND the tokens so we don't match unrelated makes.
-  const results = fuse().search(query, { limit: Math.max(limit * 3, 18) })
+  const cirrus = isCirrusAircraft(make, model)
+  // Cirrus needs a wider pool so panel and year ranking can drop mixed G3s.
+  const searchLimit = cirrus ? Math.max(limit * 8, 40) : Math.max(limit * 3, 18)
+  const results = fuse().search(query, { limit: searchLimit })
 
   const seen = new Set<string>()
   const out: Comparable[] = []
@@ -230,9 +327,20 @@ export function findComparables({ make, model, limit = 6 }: FindComparablesOptio
     if (seen.has(r.item.listingId)) continue
     seen.add(r.item.listingId)
     out.push(r.item)
-    if (out.length >= limit) break
+    if (!cirrus && out.length >= limit) break
   }
-  return out
+
+  if (!cirrus) return out
+
+  const subject: CirrusComparableSubject = {
+    make,
+    model,
+    year,
+    avionics,
+    notes,
+    avionicsPackage,
+  }
+  return selectCirrusComparables(out, subject, limit)
 }
 
 /** Total number of price-bearing comparables available (for diagnostics). */
@@ -445,7 +553,7 @@ function saleListings(): SaleListing[] {
   const sales: SaleListing[] = []
   for (const [id, raw] of Object.entries(listings)) {
     const group = (raw.modelGroup || '').trim()
-    const identity = [raw.makeModel, raw.title, raw.modelGroup].filter(Boolean).join(' ')
+    const identity = [listingMakeModel(raw), raw.title, raw.modelGroup].filter(Boolean).join(' ')
     sales.push({
       id: raw.listingId || id,
       group,
@@ -498,7 +606,7 @@ export function countForSale(input: {
   const { makeTokens, modelTokens } = partitionQuery(make, model)
   const year =
     typeof input.year === 'number' && input.year >= 1930 && input.year <= 2100 ? input.year : null
-  const syncedAtLabel = formatSyncLabel((rawDb as RawDb).meta?.lastCatalogSyncCompletedAt)
+  const syncedAtLabel = formatSyncLabel(catalogSyncCompletedAt((rawDb as RawDb).meta))
   const queryLabel = [make, model].filter(Boolean).join(' ').trim() || 'this aircraft'
 
   const empty = {

@@ -83,6 +83,16 @@
       </div>
     </div>
     <div class="note-box" style="margin-top:1rem">AI-generated for research purposes only. Not a certified appraisal. Engage an ASA-certified appraiser for financing or insurance.</div>
+    <button
+      type="button"
+      class="btn-primary val-pdf-btn"
+      :disabled="pdfBusy"
+      @click="downloadPdf"
+    >
+      <i class="ti ti-download" aria-hidden="true"></i>
+      {{ pdfBusy ? 'Preparing PDF…' : 'Download PDF' }}
+    </button>
+    <div v-if="pdfError" class="val-pdf-error">{{ pdfError }}</div>
   </div>
 </template>
 
@@ -129,12 +139,105 @@ const tips = computed(() => props.v?.negotiatingTips || [])
 const selectedAcc = ref('')
 const accSubmitted = ref(false)
 const accMsg = ref('')
+const pdfBusy = ref(false)
+const pdfError = ref('')
+const { getAccessToken } = useAuth()
 
 watch(() => props.v, () => {
   selectedAcc.value = ''
   accSubmitted.value = false
   accMsg.value = ''
+  pdfBusy.value = false
+  pdfError.value = ''
 })
+
+function engineLifeRows() {
+  return lifeBlocks.value
+    .filter((e) => e.smoh > 0 && e.tbo)
+    .map((e) => {
+      const pctRemaining = e.life && e.life.pctRemaining != null
+        ? e.life.pctRemaining
+        : Math.max(0, Math.round((1 - e.smoh / e.tbo) * 100))
+      const hrsRemaining = e.life && e.life.hrsRemaining != null
+        ? e.life.hrsRemaining
+        : Math.max(0, e.tbo - e.smoh)
+      return {
+        label: e.label,
+        smoh: e.smoh,
+        tbo: e.tbo,
+        pctRemaining,
+        hrsRemaining,
+      }
+    })
+}
+
+function pdfFilename() {
+  const slug = [props.year, props.make, props.model]
+    .filter(Boolean)
+    .join('-')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '') || 'aircraft'
+  return `smallplanevalue-${slug}-valuation.pdf`
+}
+
+async function downloadPdf() {
+  if (!props.v || pdfBusy.value) return
+  pdfBusy.value = true
+  pdfError.value = ''
+  try {
+    const accessToken = await getAccessToken()
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' }
+    if (accessToken) headers.Authorization = `Bearer ${accessToken}`
+    const res = await fetch('/api/valuation-pdf', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        year: props.year,
+        make: props.make,
+        model: props.model,
+        fmv: fmv.value,
+        buyer: buyer.value,
+        seller: seller.value,
+        marketAsk: marketAsk.value,
+        listingAsk: props.listingAsk,
+        listingGapLabel: listingGap.value?.label || '',
+        listingNarrative: listingNarrative.value,
+        confidence: props.v.confidence || '',
+        condVerdict: props.v.condVerdict || '',
+        condImpact: props.v.condImpact || '',
+        avVerdict: props.v.avVerdict || '',
+        avImpact: props.v.avImpact || '',
+        engineVerdict: props.v.engineVerdict || '',
+        engineImpact: props.v.engineImpact || '',
+        engineLife: engineLifeRows(),
+        keyFinding: props.v.keyFinding || '',
+        analysis: props.v.analysis || '',
+        negotiatingTips: tips.value,
+      }),
+    })
+    if (!res.ok) {
+      pdfError.value = 'Could not download the PDF. Try again.'
+      return
+    }
+    const blob = await res.blob()
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = pdfFilename()
+    link.click()
+    URL.revokeObjectURL(url)
+    trackEvent('valuation_pdf_download', {
+      make: props.make || '',
+      model: props.model || '',
+      fmv: fmv.value || 0,
+    })
+  } catch {
+    pdfError.value = 'Could not download the PDF. Try again.'
+  } finally {
+    pdfBusy.value = false
+  }
+}
 
 async function submitAccuracy(accuracy: string) {
   if (accSubmitted.value) return

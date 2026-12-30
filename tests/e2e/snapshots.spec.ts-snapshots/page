@@ -19,19 +19,20 @@
     - link "Market Intelligence":
       - /url: /market-intelligence
     - text: ", starting with the"
-    - link /December \d+ Cirrus brief/:
-      - /url: /market-intelligence/2026-12-14-cirrus
+    - link /December \d+ Cirrus and Cessna \d+ brief/:
+      - /url: /market-intelligence/2026-12-27-cirrus-cessna-172
     - text: . This is the start, and we will only make it better.
   - paragraph: Real market data. Not hangar talk.
 - text:  The Honest GA Valuation Tool
 - heading "Know What Your Plane Is Worth." [level=1]
 - paragraph: Real asking price ranges for piston singles, twins, LSA, and experimental aircraft — with transparent discount bands, not fabricated sale prices.
 - paragraph: /Unlike index tools or \d+-page reports — built for the listing you're looking at right now\./
-- link " Get a free valuation":
+- paragraph: /Market listings are free\. Detailed aircraft valuations are \$\d+\.\d+ each, or \$\d+\.\d+ for 5\./
+- link " Get a valuation":
   - /url: "#app"
 - link " How it works":
   - /url: "#how-it-works"
-- text: /6 Aircraft categories AI Powered estimates \d+% Free to use 0 Fabricated sale prices/
+- text: 6 Aircraft categories AI Powered estimates Free Market listings 0 Fabricated sale prices
 - img /Cessna \d+/
 - text: "/ Piston Single Cessna \\d+ 6-seat utility single · commonly used for utility and bush operations Typical ask: \\$[\\d,.]+[bkmBKM]+-\\$[\\d,.]+[bkmBKM]+/"
 - img /Cessna \d+/
@@ -42,7 +43,31 @@
 - paragraph: Vref and Aircraft Bluebook focus on larger turbine aircraft. We built the tool that actually works for piston singles, twins, LSA, and experimental aircraft — the planes most pilots actually fly.
 - text: / No fabricated sale prices Unlike real estate, GA aircraft sale prices aren't publicly recorded\. We're honest about that — we show asking price ranges with transparent negotiation bands instead of making numbers up\.  Aircraft-specific intelligence Our AI knows the difference between a \d+ Cherokee \d+ and a \d+ SR22T\. Model-specific ADs, known issues, and avionics premiums are all factored in\.  The full buyer workflow Look up the N-number, get the valuation, run the pre-buy checklist, then use flagged issues to negotiate\. One site, the complete process\. How it works/
 - heading "From N-number to negotiating position." [level=2]
-- text: /\d+ Look up the N-number Enter any US registration and pull the full FAA record — make, model, year, engine, and ownership history in seconds\. \d+ Get the valuation See the typical asking price range for that aircraft, the likely negotiated price, and what's driving value up or down\. \d+ Run the pre-buy checklist Get an AI-generated inspection checklist specific to that make and model\. Mark items pass, flag, or fail\. \d+ Negotiate with confidence Flagged issues feed back into a price adjustment analysis, so you walk in knowing exactly what to ask for\. The toolkit/
+- text: /\d+ Look up the N-number Enter any US registration and pull the full FAA record — make, model, year, engine, and ownership history in seconds\. \d+ Get the valuation See the typical asking price range for that aircraft, the likely negotiated price, and what's driving value up or down\. \d+ Run the pre-buy checklist Get an AI-generated inspection checklist specific to that make and model\. Mark items pass, flag, or fail\. \d+ Negotiate with confidence Flagged issues feed back into a price adjustment analysis, so you walk in knowing exactly what to ask for\. Pricing/
+- heading "Market listings stay free." [level=2]
+- paragraph: Search current asking prices at no charge. A detailed aircraft valuation is a paid report.
+- article:
+  - text: Market listings Free
+  - paragraph: Basic market range and current asking prices. No login required.
+- article:
+  - text: /Detailed aircraft valuation \$\d+\.\d+/
+  - paragraph: One full valuation with fair market value, buyer target, and analysis.
+- article:
+  - text: /Five detailed valuations \$\d+\.\d+/
+  - paragraph: 5 detailed valuations on one account.
+- article:
+  - text: /Broker professional subscription \$\d+\/month/
+  - paragraph:
+    - text: /Founding member \$\d+\/month for the first \d+ brokers\. Limit \d+ reports monthly\./
+    - link "See broker details":
+      - /url: /brokers
+- article:
+  - text: /Personal consultation with John Wallace \$\d+/
+  - paragraph:
+    - text: A personal consultation.
+    - link "Book a consultation":
+      - /url: /consultation
+- text: The toolkit
 - heading "Everything in one place." [level=2]
 - paragraph: Five integrated tools that cover the entire aircraft buying and selling process.
 - link " Step 2 AI valuation Enter make, model, year, time, condition, and avionics. Get asking price range, likely sale range, and factor-by-factor analysis. ":
@@ -90,10 +115,16 @@
     - /url: "#aircraft-types"
   - link "Market Intelligence":
     - /url: /market-intelligence
+  - link "Pricing":
+    - /url: /#pricing
+  - link "Consultation":
+    - /url: /consultation
+  - link "Brokers":
+    - /url: /brokers
   - link "Before You Buy":
     - /url: /before-you-buy
   - link "Share on Facebook":
     - /url: https://www.facebook.com/sharer/sharer.php?u=http%3A%2F%2Flocalhost%3A3100
   - link "Share on X":
-    - /url: https://twitter.com/intent/tweet?text=Free%20GA%20aircraft%20valuations%20at%20http%3A%2F%2Flocalhost%3A3100%20%E2%80%94%20honest%20asking%20ranges%20and%20fair-market%20estimates%2C%20no%20fabricated%20sale%20prices.%20Paste%20a%20listing%20or%20enter%20your%20aircraft.%20Looking%20for%20feedback%20from%20pilots%20%E2%80%94%20especially%20BeechTalk%20and%20type-club%20folks.%20Try%20it%20and%20tell%20us%20what%20we%20got%20right%20or%20wrong.
+    - /url: https://twitter.com/intent/tweet?text=GA%20aircraft%20valuations%20at%20http%3A%2F%2Flocalhost%3A3100%20%E2%80%94%20free%20market%20listings%2C%20honest%20asking%20ranges%2C%20and%20detailed%20fair-market%20estimates%2C%20no%20fabricated%20sale%20prices.%20Paste%20a%20listing%20or%20enter%20your%20aircraft.%20Looking%20for%20feedback%20from%20pilots%20%E2%80%94%20especially%20BeechTalk%20and%20type-club%20folks.%20Try%20it%20and%20tell%20us%20what%20we%20got%20right%20or%20wrong.
   - text: /© \d+ SmallPlaneValue\.com · All rights reserved Not affiliated with FAA, Vref, or Aircraft Bluebook/

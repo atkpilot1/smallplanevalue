@@ -1,7 +1,8 @@
 export default defineNuxtPlugin(() => {
   window.dataLayer = window.dataLayer || []
-  function gtag(...args: unknown[]) {
-    window.dataLayer!.push(args)
+  function gtag(..._args: unknown[]) {
+    // gtag.js only treats Arguments objects as commands; a rest Array is ignored.
+    window.dataLayer!.push(arguments)
   }
   gtag('js', new Date())
   const GA_ID = 'G-1Y4143JY7Y'
