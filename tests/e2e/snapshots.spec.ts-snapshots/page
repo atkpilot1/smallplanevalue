@@ -121,6 +121,8 @@
     - /url: /consultation
   - link "Brokers":
     - /url: /brokers
+  - link "Before You Buy":
+    - /url: /before-you-buy
   - link "Share on Facebook":
     - /url: https://www.facebook.com/sharer/sharer.php?u=http%3A%2F%2Flocalhost%3A3100
   - link "Share on X":
