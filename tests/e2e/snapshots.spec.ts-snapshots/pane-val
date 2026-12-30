@@ -107,7 +107,41 @@
     - option "Repaired — major (spar/firewall/prop strike)"
   - text: AVIONICS PANEL
   - paragraph: Show the panel you are proud of. Avionics can be worth as much as the airplane. The dropdown is the general panel. The itemized choices are for a more precise valuation.
+  - paragraph: What's in your panel? Choose the panel that most closely resembles your aircraft, or select your individual avionics below for a more precise valuation.
+  - button "Steam / round-gauge":
+    - img "Steam / round-gauge cockpit"
+    - text: ""
+  - button "Enlarge Steam / round-gauge photo"
+  - button "Basic IFR":
+    - img "Basic IFR cockpit with GPS"
+    - text: ""
+  - button "Enlarge Basic IFR photo"
+  - button "Avidyne Entegra":
+    - img "Avidyne Entegra cockpit"
+    - text: ""
+  - button "Enlarge Avidyne Entegra photo"
+  - button "Factory + ADS-B":
+    - img "Factory Avidyne Entegra panel"
+    - text: ""
+  - button "Enlarge Factory + ADS-B photo"
+  - button "Cirrus Perspective":
+    - img "Cirrus Perspective cockpit"
+    - text: ""
+  - button "Enlarge Cirrus Perspective photo"
+  - button "Single glass":
+    - img "Aspen Evolution glass displays"
+    - text: ""
+  - button "Enlarge Single glass photo"
+  - button "Modern Garmin":
+    - img /Garmin G5, GI \d+, and GMC \d+ panel/
+    - text: ""
+  - button "Enlarge Modern Garmin photo"
+  - button "Latest Garmin":
+    - img "Garmin G3000 cockpit"
+    - text: ""
+  - button "Enlarge Latest Garmin photo"
   - combobox "AVIONICS PANEL":
+
     - option "Select a panel type…" [selected]
     - option "Steam / round-gauge (basic)"
     - option "Basic IFR — WAAS GPS + ADS-B"

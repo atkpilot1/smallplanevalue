@@ -53,6 +53,8 @@ Deterministic valuation dollars are pinned to the mocked AI baseline (`$320,000`
 - [x] Pasted listing with no avionics block leaves TAWS unchecked, even if the parser returns TAWS
 - [x] Pasted listing that names TAWS checks TAWS
 - [x] Avionics panel is bold and prominent, sits with the itemized list above comfort and safety, and is required before valuation
+- [x] Eight clickable panel photographs sit under the “What's in your panel?” heading and set the panel dropdown
+- [x] Panel photographs and itemized avionics thumbnails open an enlargeable photo dialog; GTN 750Xi and GTN 650Xi stay without a thumbnail when no legal photo is available
 - [x] Parse listing failure alerts the user
 - [x] Missing SMOH is treated as fresh: +$23k vs AI baseline, “Engine time premium”
 - [x] Mid-time SMOH (1000 / 2000 TBO) leaves the AI baseline unchanged
