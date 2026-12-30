@@ -81,6 +81,11 @@ test.describe('snapshots', { tag: '@snapshot' }, () => {
     await field(pane(page, 'val'), 'Model').fill('SR22')
     await field(pane(page, 'val'), 'Year').fill('2018')
     await expect(field(pane(page, 'val'), 'Cirrus generation')).toBeVisible()
+    // The listings note grows after the 300ms lookup. Wait until that copy is in
+    // so the pane height is stable before the screenshot.
+    const listings = pane(page, 'val').getByTestId('for-sale-count')
+    await expect(listings).toContainText('Cirrus SR22', { timeout: 10_000 })
+    await expect(listings).toContainText('Data updated weekly')
     await expectShot(page.locator('#app'), 'pane-val-cirrus', { hideFixedNav: true })
   })
 

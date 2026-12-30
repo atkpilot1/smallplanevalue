@@ -1,9 +1,9 @@
 <template>
   <div class="avionics-panel-callout" data-testid="avionics-panel">
     <div class="form-group">
-      <label for="v-avionics-package"><strong>AVIONICS PANEL</strong></label>
+      <label for="v-avionics-package" class="avionics-panel-heading">AVIONICS PANEL</label>
       <p class="avionics-panel-note">
-        Avionics is key to the valuation. The dropdown is the general panel. The itemized choices are for a more precise valuation.
+        Show the panel you are proud of. Avionics can be worth as much as the airplane. The dropdown is the general panel. The itemized choices are for a more precise valuation.
       </p>
       <select id="v-avionics-package" v-model="avionicsPackage" required>
         <option value="">Select a panel type…</option>
@@ -18,30 +18,29 @@
       </select>
     </div>
     <AvionicsItemize />
-  </div>
-
-  <div class="form-grid-2">
-    <div class="form-group">
-      <label for="v-install-year">INSTALL YEAR</label>
-      <input
-        type="number"
-        id="v-install-year"
-        placeholder="Year avionics were installed"
-        min="1930"
-        :max="installYearMax"
-        :value="installYear"
-        @input="installYear = strInput($event)"
-      />
-    </div>
-    <div class="form-group">
-      <label for="v-install-quality">INSTALL QUALITY</label>
-      <select id="v-install-quality" v-model="installQuality">
-        <option>Unknown</option>
-        <option>Excellent — documented shop install</option>
-        <option>Good — typical professional install</option>
-        <option>Fair — mixed or incomplete paperwork</option>
-        <option>Poor — questionable install</option>
-      </select>
+    <div class="form-grid-2 avionics-install-fields">
+      <div class="form-group">
+        <label for="v-install-year">INSTALL YEAR</label>
+        <input
+          type="number"
+          id="v-install-year"
+          placeholder="Year avionics were installed"
+          min="1930"
+          :max="installYearMax"
+          :value="installYear"
+          @input="installYear = strInput($event)"
+        />
+      </div>
+      <div class="form-group">
+        <label for="v-install-quality">INSTALL QUALITY</label>
+        <select id="v-install-quality" v-model="installQuality">
+          <option>Unknown</option>
+          <option>Excellent — documented shop install</option>
+          <option>Good — typical professional install</option>
+          <option>Fair — mixed or incomplete paperwork</option>
+          <option>Poor — questionable install</option>
+        </select>
+      </div>
     </div>
   </div>
 

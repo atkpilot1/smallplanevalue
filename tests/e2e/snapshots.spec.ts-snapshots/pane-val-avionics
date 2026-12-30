@@ -5,6 +5,15 @@
     - paragraph: Open matching listings and asking prices
   - text: PASTE A LISTING (optional)
   - paragraph: Paste the text, or paste, drop, or upload a screenshot of the listing.
+  - paragraph: "To paste a listing from an ad:"
+  - list:
+    - listitem: Open the ad.
+    - listitem: Use Print.
+    - listitem: Select All, then copy.
+    - listitem: Paste into this form.
+  - paragraph: "Controller.com: Open the ad. Use Print. Then Select All, copy, and paste into this form."
+  - paragraph: "Mac: Print is Command-P. Select All is Command-A. Copy is Command-C. Paste is Command-V."
+  - paragraph: "Windows: Print is Ctrl-P. Select All is Ctrl-A. Copy is Ctrl-C. Paste is Ctrl-V."
   - textbox "Paste a listing":
     - /placeholder: Paste an aircraft listing from Controller, Trade-A-Plane, Barnstormers, etc. Or drop a screenshot — we will auto-fill the fields and avionics.
   - button "Auto-fill from listing"
@@ -96,8 +105,8 @@
     - option "None — clean, verified"
     - option "Repaired — minor, documented"
     - option "Repaired — major (spar/firewall/prop strike)"
-  - strong: AVIONICS PANEL
-  - paragraph: Avionics is key to the valuation. The dropdown is the general panel. The itemized choices are for a more precise valuation.
+  - text: AVIONICS PANEL
+  - paragraph: Show the panel you are proud of. Avionics can be worth as much as the airplane. The dropdown is the general panel. The itemized choices are for a more precise valuation.
   - combobox "AVIONICS PANEL":
     - option "Select a panel type…" [selected]
     - option "Steam / round-gauge (basic)"
@@ -346,8 +355,7 @@
     - checkbox "Built-in oxygen system"
     - text: Built-in oxygen system
   - text: INSTALL YEAR
-  - spinbutton "INSTALL YEAR":
-    - /placeholder: Year avionics were installed
+  - spinbutton "INSTALL YEAR"
   - text: INSTALL QUALITY
   - combobox "INSTALL QUALITY":
     - option "Unknown" [selected]

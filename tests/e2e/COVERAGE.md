@@ -81,6 +81,7 @@ Deterministic valuation dollars are pinned to the mocked AI baseline (`$320,000`
 - [x] Valuation for-sale note is bold at the top, says market listings are free, and shows same-year count plus average asking price
 - [x] For-sale note says Data updated weekly and does not show a catalog date
 - [x] Valuation market listings box opens free matching listings and asking prices for the airplane, filtered to the year when given
+- [x] Valuation form tells the visitor how to paste a listing from an ad, including Controller.com, Mac, and Windows
 - [x] Anthropic 500 surfaces a valuation failure in the UI
 - [x] Successful valuation writes `spv_client_id` and a `usage_events` row with `user_id`
 - [x] Successful valuations increment `profiles.valuation_count` (1 then 2); account popup shows **Valuations run** and **Paid credits**
