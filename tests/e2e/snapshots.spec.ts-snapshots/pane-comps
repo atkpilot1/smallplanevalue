@@ -3,6 +3,9 @@
   - text: MAKE & MODEL
   - textbox "MAKE & MODEL":
     - /placeholder: e.g. Cessna 172S, Van's RV-10
+  - text: YEAR
+  - textbox "YEAR":
+    - /placeholder: e.g. 2007
   - text: YEAR RANGE
   - combobox "YEAR RANGE":
     - option "All years" [selected]

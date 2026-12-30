@@ -137,6 +137,18 @@ test('valuation wait screen shows a large AirLogbooks name and airlogbooks.com l
   await expect(valuationResult(page)).toContainText('AIRCRAFT VALUATION', { timeout: 20_000 })
 })
 
+test('valuation form explains how to paste a listing from an ad', async ({ page }) => {
+  await openTab(page, 'val')
+  const help = pane(page, 'val').getByTestId('listing-paste-help')
+  await expect(help).toContainText('Open the ad.')
+  await expect(help).toContainText('Use Print.')
+  await expect(help).toContainText('Select All, then copy.')
+  await expect(help).toContainText('Paste into this form.')
+  await expect(help).toContainText('Controller.com: Open the ad. Use Print. Then Select All, copy, and paste into this form.')
+  await expect(help).toContainText('Mac: Print is Command-P. Select All is Command-A. Copy is Command-C. Paste is Command-V.')
+  await expect(help).toContainText('Windows: Print is Ctrl-P. Select All is Ctrl-A. Copy is Ctrl-C. Paste is Ctrl-V.')
+})
+
 test('parse listing auto-fills identity, times, and G1000', async ({ page }) => {
   await openTab(page, 'val')
   const form = pane(page, 'val')
@@ -172,6 +184,44 @@ test('pasted listing fills last annual month and year', async ({ page }) => {
   await expect(field(form, 'Engine SMOH (hrs)')).toHaveValue('300')
   await expect(form.locator('#v-annual-month')).toHaveValue('06')
   await expect(form.locator('#v-annual-year')).toHaveValue('2026')
+  await expect(form.locator('#av-taws')).not.toBeChecked()
+})
+
+test('pasted listing checks TAWS only when the listing names it', async ({ page }) => {
+  await openTab(page, 'val')
+  const form = pane(page, 'val')
+  await field(form, 'Paste a listing').fill('2004 Cessna 172S, G1000, TAWS-B, no damage history')
+  await form.getByRole('button', { name: 'Auto-fill from listing' }).click()
+  await expect(field(form, 'Make')).toHaveValue('Cessna')
+  await expect(form.locator('#av-taws')).toBeChecked()
+})
+
+test('avionics panel is prominent and required before valuation', async ({ page }) => {
+  await openTab(page, 'val')
+  const form = pane(page, 'val')
+  const panel = form.getByTestId('avionics-panel')
+  await expect(panel).toBeVisible()
+  await expect(panel.locator('label[for="v-avionics-package"]')).toHaveCSS('font-weight', '800')
+  await expect(panel.locator('label[for="v-avionics-package"]')).toHaveCSS('font-size', '22px')
+  await expect(panel).toContainText('Show the panel you are proud of')
+  await expect(panel).toContainText('The dropdown is the general panel')
+  await expect(panel).toContainText('itemized choices are for a more precise valuation')
+  await expect(panel.getByText(/itemize for precision/i)).toBeVisible()
+  await expect(field(form, 'Install year')).toBeVisible()
+  await expect(field(form, 'Install quality')).toBeVisible()
+  await expect(field(form, 'Avionics panel')).toHaveValue('')
+
+  const panelBox = await panel.boundingBox()
+  const comfortBox = await form.locator('.equip-prominent').boundingBox()
+  expect(panelBox && comfortBox && panelBox.y < comfortBox.y).toBeTruthy()
+
+  await field(form, 'Make').fill('Cessna')
+  await field(form, 'Model').fill('172S')
+  await expectAlert(
+    page,
+    () => form.getByRole('button', { name: 'Get honest valuation' }).click(),
+    'Select an avionics panel.',
+  )
 })
 
 test('parse listing failure alerts the user', async ({ page, consoleGuard }) => {
@@ -239,7 +289,10 @@ test('itemized avionics skip the panel-package dollar add', async ({ page }) => 
 test('install year and install quality fields sit under the avionics panel', async ({ page }) => {
   await openTab(page, 'val')
   const form = pane(page, 'val')
+  const panel = form.getByTestId('avionics-panel')
   await expect(field(form, 'Avionics panel')).toBeVisible()
+  await expect(panel.getByLabel('Install year')).toBeVisible()
+  await expect(panel.getByLabel('Install quality')).toBeVisible()
   await expect(field(form, 'Install year')).toBeVisible()
   await expect(field(form, 'Install quality')).toBeVisible()
   await field(form, 'Install year').fill('2018')
@@ -433,6 +486,7 @@ test('factory Cirrus SR22 IO-550-N is standard equipment, not a conversion', asy
   await expect(field(pane(page, 'val'), 'Engine')).toHaveValue(/IO-550-N/)
   await expect(page.getByTestId('engine-tbo-note')).toContainText(/IO-550|TBO/i, { timeout: 10_000 })
   await field(pane(page, 'val'), 'Engine SMOH (hrs)').fill('1100')
+  await field(pane(page, 'val'), 'Avionics panel').selectOption('Steam / round-gauge (basic)')
   await submitValuation(page)
   await expectValuationDollars(
     page,
@@ -450,6 +504,7 @@ test('factory Cirrus SR22T TSIO-550-K is standard equipment, not a conversion', 
   await expect(field(pane(page, 'val'), 'Engine')).toHaveValue(/TSIO-550-K/)
   await expect(page.getByTestId('engine-tbo-note')).toContainText(/TSIO-550|TBO/i, { timeout: 10_000 })
   await field(pane(page, 'val'), 'Engine SMOH (hrs)').fill('900')
+  await field(pane(page, 'val'), 'Avionics panel').selectOption('Steam / round-gauge (basic)')
   await submitValuation(page)
   await expectValuationDollars(
     page,
@@ -597,6 +652,7 @@ test('lookup 172SP then value uses the IO-360 overhaul cost', async ({ page }) =
   await lookupResult(page).getByRole('button', { name: 'Get valuation' }).click()
   await expect(field(pane(page, 'val'), 'Engine')).toHaveValue(/IO-360-L2A/)
   await expect(page.getByTestId('engine-tbo-note')).toContainText('IO-360', { timeout: 10_000 })
+  await field(pane(page, 'val'), 'Avionics panel').selectOption('Steam / round-gauge (basic)')
   await submitValuation(page)
   // Empty SMOH → 0 hrs. IO-360 overhaul $36k / 2 = $18k fresh premium.
   await expectValuationDollars(page, 313_000, 338_000, 298_000)

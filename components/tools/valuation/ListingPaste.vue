@@ -8,6 +8,18 @@
   >
     <div style="font-size:12px;font-weight:500;color:var(--sky);margin-bottom:4px;letter-spacing:.03em">PASTE A LISTING (optional)</div>
     <p style="font-size:12px;color:var(--muted);margin:0 0 8px">Paste the text, or paste, drop, or upload a screenshot of the listing.</p>
+    <div class="listing-paste-help" data-testid="listing-paste-help">
+      <p>To paste a listing from an ad:</p>
+      <ol>
+        <li>Open the ad.</li>
+        <li>Use Print.</li>
+        <li>Select All, then copy.</li>
+        <li>Paste into this form.</li>
+      </ol>
+      <p>Controller.com: Open the ad. Use Print. Then Select All, copy, and paste into this form.</p>
+      <p>Mac: Print is Command-P. Select All is Command-A. Copy is Command-C. Paste is Command-V.</p>
+      <p>Windows: Print is Ctrl-P. Select All is Ctrl-A. Copy is Ctrl-C. Paste is Ctrl-V.</p>
+    </div>
     <textarea
       id="v-paste"
       rows="4"
@@ -107,7 +119,7 @@ async function parseListing() {
     if (image.value) body.image = { mediaType: image.value.mediaType, data: image.value.data }
     const d = await apiPost<ParsedListing>('/api/parse-listing', body)
     val.resetForm()
-    val.applyParsedListing(d)
+    val.applyParsedListing(d, txt)
     await val.refreshEngineLife()
   } catch (e) {
     console.error('Parse failed:', e)

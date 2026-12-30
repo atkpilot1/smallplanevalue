@@ -50,6 +50,9 @@ Deterministic valuation dollars are pinned to the mocked AI baseline (`$320,000`
 - [x] Parse listing auto-fills identity (make / model / year)
 - [x] Parse listing also fills TTAF, SMOH, and checks G1000
 - [x] Pasted listing text fills LAST ANNUAL month and year from phrases such as Annual: June 2026
+- [x] Pasted listing with no avionics block leaves TAWS unchecked, even if the parser returns TAWS
+- [x] Pasted listing that names TAWS checks TAWS
+- [x] Avionics panel is bold and prominent, sits with the itemized list above comfort and safety, and is required before valuation
 - [x] Parse listing failure alerts the user
 - [x] Missing SMOH is treated as fresh: +$23k vs AI baseline, “Engine time premium”
 - [x] Mid-time SMOH (1000 / 2000 TBO) leaves the AI baseline unchanged
@@ -75,6 +78,10 @@ Deterministic valuation dollars are pinned to the mocked AI baseline (`$320,000`
 - [x] Finished valuation card offers **Download PDF**; the file contains the FMV, range, analysis, and tips just shown, and does not consume another valuation
 - [x] Anonymous `POST /api/valuation-pdf` is 401
 - [x] Empty make/model alerts the user
+- [x] Valuation for-sale note is bold at the top, says market listings are free, and shows same-year count plus average asking price
+- [x] For-sale note says Data updated weekly and does not show a catalog date
+- [x] Valuation market listings box opens free matching listings and asking prices for the airplane, filtered to the year when given
+- [x] Valuation form tells the visitor how to paste a listing from an ad, including Controller.com, Mac, and Windows
 - [x] Anthropic 500 surfaces a valuation failure in the UI
 - [x] Successful valuation writes `spv_client_id` and a `usage_events` row with `user_id`
 - [x] Successful valuations increment `profiles.valuation_count` (1 then 2); account popup shows **Valuations run** and **Paid credits**
@@ -114,6 +121,7 @@ Deterministic valuation dollars are pinned to the mocked AI baseline (`$320,000`
 ## Market comps (live `POST /api/comps`)
 
 - [x] Search renders ranges and days listed
+- [x] Catalog matching listings show asking prices and stay free
 - [x] Lookup prefills the comps make/model field
 - [x] Empty model alerts the user
 - [x] Year-band select still returns results

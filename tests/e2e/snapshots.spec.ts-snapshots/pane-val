@@ -1,6 +1,19 @@
 - tabpanel "Get valuation":
+  - button "Market listings are free. Open matching listings and asking prices":
+    - paragraph:
+      - strong: Market listings are free.
+    - paragraph: Open matching listings and asking prices
   - text: PASTE A LISTING (optional)
   - paragraph: Paste the text, or paste, drop, or upload a screenshot of the listing.
+  - paragraph: "To paste a listing from an ad:"
+  - list:
+    - listitem: Open the ad.
+    - listitem: Use Print.
+    - listitem: Select All, then copy.
+    - listitem: Paste into this form.
+  - paragraph: "Controller.com: Open the ad. Use Print. Then Select All, copy, and paste into this form."
+  - paragraph: "Mac: Print is Command-P. Select All is Command-A. Copy is Command-C. Paste is Command-V."
+  - paragraph: "Windows: Print is Ctrl-P. Select All is Ctrl-A. Copy is Ctrl-C. Paste is Ctrl-V."
   - textbox "Paste a listing":
     - /placeholder: Paste an aircraft listing from Controller, Trade-A-Plane, Barnstormers, etc. Or drop a screenshot — we will auto-fill the fields and avionics.
   - button "Auto-fill from listing"
@@ -93,6 +106,7 @@
     - option "Repaired — minor, documented"
     - option "Repaired — major (spar/firewall/prop strike)"
   - text: AVIONICS PANEL
+  - paragraph: Show the panel you are proud of. Avionics can be worth as much as the airplane. The dropdown is the general panel. The itemized choices are for a more precise valuation.
   - combobox "AVIONICS PANEL":
     - option "Select a panel type…" [selected]
     - option "Steam / round-gauge (basic)"
@@ -103,9 +117,9 @@
     - option /Single glass upgrade — Aspen \/ G5 \/ GI \d+/
     - option "Modern Garmin suite — GTN + glass + GFC autopilot"
     - option "Full glass + autopilot — latest Garmin suite"
+  - group: ▶ AVIONICS — itemize for precision optional — overrides panel above
   - text: INSTALL YEAR
-  - spinbutton "INSTALL YEAR":
-    - /placeholder: Year avionics were installed
+  - spinbutton "INSTALL YEAR"
   - text: INSTALL QUALITY
   - combobox "INSTALL QUALITY":
     - option "Unknown" [selected]
@@ -128,9 +142,7 @@
   - checkbox "Synthetic vision (add-on or retrofit — skip if G1000 NXi / Perspective+)"
   - text: Synthetic vision (add-on or retrofit — skip if G1000 NXi / Perspective+) PEDIGREE & AWARDS
   - checkbox "Oshkosh / EAA AirVenture award winner (strongest on experimental/homebuilt)"
-  - text: Oshkosh / EAA AirVenture award winner (strongest on experimental/homebuilt)
-  - group: ▶ AVIONICS — itemize for precision optional — overrides panel above
-  - text: NOTES (damage history, engine OH type, storage, special equipment)
+  - text: Oshkosh / EAA AirVenture award winner (strongest on experimental/homebuilt) NOTES (damage history, engine OH type, storage, special equipment)
   - textbox "NOTES (damage history, engine OH type, storage, special equipment)":
     - /placeholder: No damage history, all logs since new, hangared, factory reman engines at 200 SMOH, RAM conversion...
   - button " Get honest valuation"

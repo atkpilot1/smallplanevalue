@@ -154,10 +154,30 @@ export interface ForSaleCount {
   pricedCount: number
   /** Listings in the match whose year equals the requested year. Null when no year was asked. */
   sameYearCount: number | null
+  /** Average asking price of same-year listings that list a price. Null when none are priced. */
+  sameYearAvgAsk: number | null
   /** Matched catalog series names. Empty when nothing matched. */
   series: string[]
   label: string
   syncedAtLabel: string | null
+}
+
+export interface ForSaleListing {
+  id: string
+  year: number | null
+  title: string
+  makeModel: string | null
+  askingPrice: number | null
+  location: string | null
+  totalTime: string | null
+  url: string | null
+}
+
+export interface ForSaleListings {
+  label: string
+  year: number | null
+  count: number
+  listings: ForSaleListing[]
 }
 
 export interface ParsedListing {
