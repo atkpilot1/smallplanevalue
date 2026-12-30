@@ -2,7 +2,7 @@
 
 N-number lookup reads `public.aircraft`. Production and staging are filled by GitHub Actions (**Update FAA Aircraft Registry**), not by copying tables between projects.
 
-The workflow downloads [ReleasableAircraft.zip](https://registry.faa.gov/database/ReleasableAircraft.zip) once, parses `MASTER.txt`, and upserts to every project in `SUPABASE_PROJECTS`. Tails are stored **without** a leading `N` so they match `/api/faa-lookup`.
+The workflow downloads the current official [ReleasableAircraft.zip](https://registry.faa.gov/database/ReleasableAircraft.zip) once, parses `MASTER.txt`, and upserts to every project in `SUPABASE_PROJECTS`. Tails are stored **without** a leading `N` so they match `/api/faa-lookup`. The importer ignores `FAA_ZIP_URL`, including a repo secret of that name, so a frozen mirror cannot replace the weekly FAA file. Local dry-runs can set `FAA_LOCAL_PATH` to a zip already on disk.
 
 Sunday 07:00 UTC uses `both` (every object in the JSON). The schedule only runs the workflow that is on the **default branch** (`main`). `workflow_dispatch` can run from `staging` and pick `both`, `staging`, or `production` by `name`.
 
@@ -19,7 +19,8 @@ If PostgREST reports a missing column (`PGRST204`), the importer drops that colu
 | Secret | Required | Purpose |
 |---|---|---|
 | `SUPABASE_PROJECTS` | Yes | JSON array of hosted projects (see below) |
-| `FAA_ZIP_URL` | No | Override download URL. Defaults to the public FAA zip |
+
+`FAA_ZIP_URL` is unused. The weekly job always downloads `https://registry.faa.gov/database/ReleasableAircraft.zip`.
 
 Do not use GitHub Environments for this. Repo secrets only.
 

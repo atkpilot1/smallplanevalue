@@ -16,7 +16,11 @@ import time
 from datetime import datetime
 from urllib.parse import urlparse
 
-FAA_ZIP_URL = os.environ.get('FAA_ZIP_URL', 'https://registry.faa.gov/database/ReleasableAircraft.zip')
+# Weekly ingest always uses the live FAA file. A leftover FAA_ZIP_URL secret
+# previously pointed at a frozen zip (312,706 MASTER rows) while the official
+# download kept changing. Local dry-runs can still set FAA_LOCAL_PATH.
+OFFICIAL_FAA_ZIP_URL = 'https://registry.faa.gov/database/ReleasableAircraft.zip'
+FAA_ZIP_URL = OFFICIAL_FAA_ZIP_URL
 
 
 def load_projects():
@@ -155,61 +159,15 @@ def load_local_zip():
         return f.read()
 
 
-def get_google_drive_file_id(url):
-    match = re.search(r'/d/([a-zA-Z0-9_-]+)', url)
-    if match:
-        return match.group(1)
-    match = re.search(r'id=([a-zA-Z0-9_-]+)', url)
-    if match:
-        return match.group(1)
-    return None
-
-
-def download_google_drive_file(file_id, session, headers):
-    # First try the standard download URL
-    download_url = 'https://drive.google.com/uc?export=download'
-    params = {'id': file_id}
-    response = session.get(download_url, headers=headers, params=params, timeout=180, stream=True)
-
-    # Check if we got a virus scan warning page
-    if 'Virus scan warning' in response.text:
-        # Use the direct download URL that bypasses the warning
-        download_url = 'https://drive.usercontent.google.com/download'
-        params = {'id': file_id, 'export': 'download', 'confirm': 't'}
-        response = session.get(download_url, headers=headers, params=params, timeout=180, stream=True)
-
-    content_type = response.headers.get('content-type', '')
-    if 'text/html' in content_type:
-        text = response.text
-        if 'accounts.google.com/ServiceLogin' in text or 'sign in' in text.lower():
-            raise RuntimeError('Google Drive file access requires public sharing. Set the file to "Anyone with the link can view".')
-        if 'Google Drive' in text and 'virus' in text.lower():
-            raise RuntimeError('Google Drive download requires confirmation or is blocked')
-        raise RuntimeError('Google Drive download did not return a ZIP file')
-
-    print(f"Status: {response.status_code}")
-    response.raise_for_status()
-
-    chunks = []
-    total = 0
-    for chunk in response.iter_content(chunk_size=1024*1024):
-        if chunk:
-            chunks.append(chunk)
-            total += len(chunk)
-            if total % (5*1024*1024) == 0:
-                print(f"  Downloaded {total/1024/1024:.0f} MB...")
-
-    content = b''.join(chunks)
-    print(f"Downloaded {len(content)/1024/1024:.1f} MB")
-    return content
-
-
 def download_faa_zip():
     local_zip = load_local_zip()
     if local_zip is not None:
         return local_zip
 
-    print(f"Downloading FAA registry...")
+    override = (os.environ.get('FAA_ZIP_URL') or '').strip()
+    if override and override.rstrip('/') != OFFICIAL_FAA_ZIP_URL:
+        print(f"Ignoring FAA_ZIP_URL override; downloading official FAA registry")
+    print(f"Downloading FAA registry from {FAA_ZIP_URL}...")
     headers = {
         'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/120.0 Safari/537.36',
         'Accept': 'application/zip,application/octet-stream,*/*',
@@ -217,11 +175,6 @@ def download_faa_zip():
     }
 
     session = requests.Session()
-    if 'drive.google.com' in FAA_ZIP_URL:
-        file_id = get_google_drive_file_id(FAA_ZIP_URL)
-        if not file_id:
-            raise ValueError('FAA_ZIP_URL is not a valid Google Drive file URL')
-        return download_google_drive_file(file_id, session, headers)
 
     # First visit the main page to get cookies
     try:
