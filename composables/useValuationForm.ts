@@ -251,7 +251,7 @@ export function useValuationForm() {
     }
     if (d.condition) cond.value = d.condition
     if (d.cosmetics) cosm.value = d.cosmetics
-    if (d.notes) notes.value = (d.notes || '').substring(0, 200)
+    if (d.notes) notes.value = d.notes || ''
     const parsedAnnualMonth = normalizeAnnualMonth(d.annualMonth)
     const parsedAnnualYear = normalizeAnnualYear(d.annualYear)
     if (parsedAnnualMonth) annualMonth.value = parsedAnnualMonth

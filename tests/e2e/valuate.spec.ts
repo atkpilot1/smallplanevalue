@@ -1,5 +1,5 @@
 import { test, expect } from './fixtures'
-import { delayAnthropicValuate, failAnthropic, getAnthropicValuateHits } from './anthropic'
+import { delayAnthropicValuate, failAnthropic, getAnthropicValuateHits, longNotesListingFixture } from './anthropic'
 import {
   accountDialog,
   fetchOtp,
@@ -744,6 +744,31 @@ test.describe('credit gate', () => {
     await expect(paywallDialog(page)).toBeVisible()
     expect(await fetchProfile(a.userId)).toMatchObject({ valuation_count: 1, credit_balance: 0 })
     expect(await fetchProfile(b.userId)).toMatchObject({ valuation_count: 0, credit_balance: 0 })
+  })
+})
+
+test.describe('listing paste notes', () => {
+  test('pasted listing keeps notes longer than 200 characters', async ({ page }) => {
+    await openApp(page)
+    await openTab(page, 'val')
+    const form = pane(page, 'val')
+    await field(form, 'Paste a listing').fill(
+      [
+        '2007 CIRRUS SR22-G3 TURBO',
+        'Registration: N423SR',
+        'Engine: Continental IO-550-N, 310 HP',
+        'Tornado Alley Turbo-Normalizing System',
+        'IFR equipped',
+        'Cirrus Airframe Parachute System (CAPS)',
+        'Complete maintenance logbooks',
+        'Classic white exterior with light-colored leather interior',
+      ].join('\n'),
+    )
+    await form.getByRole('button', { name: 'Auto-fill from listing' }).click()
+    const notes = field(form, /^notes/i)
+    await expect(notes).toHaveValue(longNotesListingFixture.notes)
+    expect(longNotesListingFixture.notes.length).toBeGreaterThan(200)
+    await expect(notes).toHaveValue(/light-colored leather interior$/)
   })
 })
 

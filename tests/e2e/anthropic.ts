@@ -69,6 +69,13 @@ export const cirrusListingFixture = {
   annualYear: null,
 }
 
+/** Longer than the old 200-character notes cut, including the Cirrus listing tail. */
+export const longNotesListingFixture = {
+  ...cirrusListingFixture,
+  notes:
+    'Continental IO-550-N 310 HP, Tornado Alley turbo-normalizing system, IFR equipped, Cirrus Airframe Parachute System (CAPS), complete maintenance logbooks, classic white exterior with light-colored leather interior',
+}
+
 export const saleFixture = {
   make: 'Beechcraft',
   model: 'A36',
@@ -195,7 +202,11 @@ export async function mockAnthropic(backendMocks: BackendMocks) {
 
     let payload: unknown = {}
     if (prompt.includes('Parse this aircraft listing')) {
-      payload = /N423SR|SR22-G3 TURBO/i.test(prompt) ? cirrusListingFixture : listingFixture
+      payload = /light-colored leather/i.test(prompt)
+        ? longNotesListingFixture
+        : /N423SR|SR22-G3 TURBO/i.test(prompt)
+          ? cirrusListingFixture
+          : listingFixture
     }
     else if (prompt.includes('Parse this aircraft sale')) payload = saleFixture
     else if (prompt.includes('expert aircraft appraiser')) payload = valuationFixture
