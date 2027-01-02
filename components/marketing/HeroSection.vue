@@ -2,6 +2,17 @@
   <section class="hero">
     <div class="hero-bg"></div>
     <div class="hero-content">
+      <aside
+        v-if="showFilm"
+        class="home-film"
+        aria-label="A Prayer for Peace"
+      >
+        <a
+          :href="PRAYER_FOR_PEACE_HREF"
+          target="_blank"
+          rel="noopener noreferrer"
+        >{{ PRAYER_FOR_PEACE_TITLE }}</a>
+      </aside>
       <aside class="home-announce" aria-label="Market data announcement">
         <p>
           The market data is now published.
@@ -56,7 +67,18 @@
 
 <script setup lang="ts">
 import type { ShowcasePlane } from '~/utils/showcase'
+import {
+  PRAYER_FOR_PEACE_HREF,
+  PRAYER_FOR_PEACE_TITLE,
+  showPrayerForPeace,
+} from '~/utils/prayerForPeace'
 import { HERO_PRICE_NOTE } from '~/utils/valuationPricing'
 
 defineProps<{ planes: ShowcasePlane[] }>()
+
+const showFilm = useState('prayer-for-peace', () => showPrayerForPeace())
+
+onMounted(() => {
+  showFilm.value = showPrayerForPeace()
+})
 </script>

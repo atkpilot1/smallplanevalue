@@ -13,6 +13,9 @@
     - /url: "#app"
   - button "Look up my plane"
   - button "Sign In"
+- complementary "A Prayer for Peace":
+  - link "A Prayer for Peace":
+    - /url: https://www.youtube.com/shorts/BYCzbqjypqg
 - complementary "Market data announcement":
   - paragraph:
     - text: The market data is now published. Read it in
