@@ -11,6 +11,7 @@ Deterministic valuation dollars are pinned to the mocked AI baseline (`$320,000`
 ## Shell
 
 - [x] Page title and hero
+- [x] Homepage shows **A Prayer for Peace** linking to the YouTube film, including a phone-width viewport
 - [x] All six tabs activate their panes
 - [x] Unexpected browser console errors fail the test (`consoleGuard.allow` for expected 401 / 402 / 403 / 502)
 

@@ -113,6 +113,23 @@ max-width: 1200px;
 margin: 0 auto;
 width: 100%;
 }
+.home-film {
+margin-bottom: 1rem;
+background: rgba(232, 160, 32, 0.12);
+border: 1px solid rgba(232, 160, 32, 0.4);
+border-left: 3px solid var(--accent);
+border-radius: var(--radius);
+padding: 14px 18px;
+animation: fadeUp .6s ease both;
+}
+.home-film a {
+color: var(--accent-light);
+font-weight: 500;
+font-size: 16px;
+line-height: 1.5;
+text-underline-offset: 3px;
+}
+.home-film a:hover { color: var(--white); }
 .home-announce {
 display: flex;
 flex-wrap: wrap;
